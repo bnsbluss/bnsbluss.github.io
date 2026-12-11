@@ -1,0 +1,4047 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprite Preview Studio v4 Pro — Editor Kotak Manual, 6-State &amp; Ekspor GIF89a</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & BASE RESET (PURE CSS — ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --bg-950: #090b10;
+      --bg-900: #0f121a;
+      --bg-850: #151924;
+      --bg-800: #1c2231;
+      --bg-700: #262e42;
+      --border: #2a3347;
+      --border-light: #3b4763;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --primary-grad: linear-gradient(135deg, #0284c7, #4f46e5);
+      --success-grad: linear-gradient(135deg, #059669, #0284c7);
+
+      /* 6-State Color Codes */
+      --st-idle: #38bdf8;
+      --st-walk: #4ade80;
+      --st-run: #facc15;
+      --st-jump: #c084fc;
+      --st-attack: #fb923c;
+      --st-death: #f87171;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-950);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-900); }
+    ::-webkit-scrollbar-thumb { background: var(--bg-700); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+    .mono { font-family: var(--font-mono); }
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .hidden { display: none !important; }
+
+    /* Checkerboard Patterns */
+    .bg-checker-dark {
+      background-color: #151923;
+      background-image:
+        linear-gradient(45deg, #202636 25%, transparent 25%),
+        linear-gradient(-45deg, #202636 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #202636 75%),
+        linear-gradient(-45deg, transparent 75%, #202636 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Form Controls */
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: var(--bg-800);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+    button:hover { background: var(--bg-700); border-color: var(--border-light); }
+    button:active { transform: translateY(1px); }
+    button.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    button.btn-primary {
+      background: var(--primary-grad);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.btn-primary:hover { filter: brightness(1.12); }
+    button.btn-success {
+      background: var(--success-grad);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+    }
+    button.btn-success:hover { filter: brightness(1.1); }
+    button.btn-danger {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+    button.btn-danger:hover { background: rgba(248, 113, 113, 0.24); }
+    button.btn-sm { padding: 4px 7px; font-size: 11px; }
+    button.btn-xs { padding: 2px 6px; font-size: 10px; }
+    button.btn-icon { padding: 5px; width: 28px; height: 28px; }
+
+    input[type="number"], input[type="text"], select {
+      background: var(--bg-950);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 4px 7px;
+      font-size: 12px;
+      outline: none;
+      font-family: inherit;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--bg-700);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-950);
+    }
+    input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       2. LAYOUT SHELL & HEADER
+       ========================================================================= */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .top-header {
+      height: 54px;
+      background: var(--bg-900);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      background: var(--primary-grad);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px; color: #fff;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+    }
+    .brand-title { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+    .badge-v3 {
+      font-family: var(--font-mono);
+      font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 5px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .main-tabs {
+      display: flex;
+      background: var(--bg-950);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .main-tab-btn {
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .main-tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Dropdown */
+    .dropdown { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      right: 0; top: calc(100% + 6px);
+      width: 280px;
+      background: var(--bg-850);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      padding: 6px;
+      z-index: 60;
+    }
+    .dropdown-header {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-dim);
+      padding: 4px 8px;
+    }
+    .dropdown-item {
+      width: 100%;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      text-align: left;
+    }
+    .dropdown-item:hover { background: var(--bg-700); }
+
+    /* =========================================================================
+       3. TAB 1: STUDIO PRATINJAU & KONTROLER 6-STATE
+       ========================================================================= */
+    .tab-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .studio-workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .studio-preview-col {
+      flex: 1.25;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .studio-inspector-col {
+      flex: 0.9;
+      display: flex;
+      flex-direction: column;
+      min-width: 280px;
+      min-height: 0;
+    }
+
+    .sub-toolbar {
+      background: var(--bg-900);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .preview-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: var(--bg-950);
+      padding: 12px;
+    }
+    .telemetry-pill {
+      position: absolute;
+      top: 10px; left: 10px;
+      background: rgba(9, 11, 16, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+    .state-badge {
+      font-family: var(--font-mono);
+      font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .dead-banner {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+      padding: 6px 12px;
+      border-radius: 10px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .rec-badge {
+      position: absolute;
+      bottom: 10px; right: 10px;
+      background: #dc2626;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* 6-State Controller Panel */
+    .controller-dock {
+      background: var(--bg-900);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .controller-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .state-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .state-ctrl-btn {
+      padding: 7px 8px;
+      border-radius: 9px;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-850);
+    }
+
+    /* Sheet Inspector Stage */
+    .sheet-stage {
+      flex: 1;
+      overflow: auto;
+      background: var(--bg-950);
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .sheet-canvas-wrap {
+      margin: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+
+    /* Bottom Timeline */
+    .timeline-dock {
+      height: 118px;
+      background: var(--bg-900);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .timeline-controls {
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .timeline-strip {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-950);
+    }
+    .timeline-card {
+      width: 52px; height: 58px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-850);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .timeline-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* =========================================================================
+       4. TAB 2: EDITOR KOTAK FRAME MANUAL & PERAPI SPRITE
+       ========================================================================= */
+    .editor-topbar {
+      background: var(--bg-900);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .editor-workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Left Panel: States & Frame Order */
+    .ed-left-panel {
+      width: 268px;
+      background: var(--bg-900);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .panel-section {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ed-state-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .ed-state-btn {
+      padding: 6px 8px;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-850);
+      border-radius: 7px;
+    }
+    .ed-state-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.35);
+    }
+
+    .ed-frame-list-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ed-frame-item {
+      background: var(--bg-850);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .ed-frame-item:hover { border-color: var(--border-light); }
+    .ed-frame-item.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .ed-frame-thumb {
+      width: 38px; height: 38px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .ed-frame-info { flex: 1; min-width: 0; }
+    .ed-frame-title { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .ed-frame-coords { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .ed-frame-actions { display: flex; flex-direction: column; gap: 3px; }
+    .ed-frame-actions-row { display: flex; gap: 2px; }
+
+    /* Center Panel: Interactive Manual Box Canvas */
+    .ed-center-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+      position: relative;
+      background: var(--bg-950);
+    }
+    .ed-canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #07090d;
+      background-image: radial-gradient(#1b2234 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #edMainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .ed-canvas-hint {
+      position: absolute;
+      bottom: 10px; left: 10px;
+      background: rgba(9, 11, 16, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Collapsible Grid Generator Bar */
+    .grid-gen-bar {
+      background: var(--bg-850);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .grid-gen-bar label { display: flex; align-items: center; gap: 4px; color: var(--text-muted); }
+    .grid-gen-bar input { width: 54px; font-family: var(--font-mono); text-align: center; }
+
+    /* Right Panel: Mini Preview, Box Props, BG Removal, Pivot */
+    .ed-right-panel {
+      width: 310px;
+      background: var(--bg-900);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mini-preview-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .mini-canvas-wrap {
+      width: 104px; height: 104px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .prop-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .prop-field label {
+      display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 2px;
+    }
+    .prop-field input, .prop-field select { width: 100%; font-family: var(--font-mono); }
+
+    .anchor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 24px);
+      gap: 4px;
+      justify-content: center;
+    }
+    .anchor-cell {
+      width: 24px; height: 24px; padding: 0;
+      border-radius: 5px;
+      background: var(--bg-800);
+      border: 1px solid var(--border);
+    }
+    .anchor-cell .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim);
+    }
+    .anchor-cell.active {
+      background: #7c3aed; border-color: #a78bfa;
+    }
+    .anchor-cell.active .dot { background: #fff; width: 7px; height: 7px; }
+
+    /* =========================================================================
+       5. MODALS & TOASTS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--bg-900);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      width: 100%; max-width: 440px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 14px;
+    }
+    .modal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .export-row {
+      width: 100%; justify-content: space-between; padding: 10px 12px;
+      background: var(--bg-850); border-radius: 9px; text-align: left;
+    }
+    .export-row-desc { font-size: 11px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+
+    /* GIF Export Modal Specifics */
+    .gif-modal-card { max-width: 680px; }
+    .gif-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; }
+    .gif-preview-stage {
+      min-height: 210px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      padding: 10px;
+      position: relative;
+    }
+    .gif-preview-stage img {
+      max-width: 100%; max-height: 220px;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .gif-progress-track {
+      width: 100%; height: 6px; border-radius: 999px;
+      background: var(--bg-950); border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .gif-progress-fill {
+      height: 100%; width: 0%;
+      background: var(--success-grad);
+      transition: width 0.12s linear;
+    }
+    @media (max-width: 680px) {
+      .gif-grid { grid-template-columns: 1fr; }
+    }
+
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px;
+      z-index: 100;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-850);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12px; font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      animation: fadeUp 0.18s ease-out;
+    }
+    .toast.success { border-color: #34d399; background: #064e3b; }
+    .toast.warn { border-color: #fbbf24; background: #78350f; }
+    .toast.error { border-color: #f87171; background: #7f1d1d; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      .studio-workspace { flex-direction: column; }
+      .studio-inspector-col { display: none; }
+      .state-grid-6 { grid-template-columns: repeat(3, 1fr); }
+      .ed-left-panel { width: 220px; }
+      .ed-right-panel { width: 260px; }
+    }
+    @media (max-width: 768px) {
+      .brand-title span.title-text { display: none; }
+      .editor-workspace { flex-direction: column; overflow-y: auto; }
+      .ed-left-panel, .ed-right-panel { width: 100%; border: none; border-bottom: 1px solid var(--border); max-height: 260px; }
+      .ed-center-panel { min-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =================================================================== -->
+    <!-- TOP HEADER BAR                                                      -->
+    <!-- =================================================================== -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-logo">S4</div>
+        <div class="brand-title">
+          <span class="title-text">Sprite Preview Studio</span>
+          <span class="badge-v3">v4 Pro</span>
+        </div>
+      </div>
+
+      <!-- 2 Main Workspace Tabs -->
+      <nav class="main-tabs">
+        <button id="tabBtnStudio" class="main-tab-btn active">🎮 Pratinjau &amp; Kontroler</button>
+        <button id="tabBtnEditor" class="main-tab-btn">✂️ Editor Kotak Manual</button>
+      </nav>
+
+      <!-- Quick Header Actions -->
+      <div class="header-actions">
+        <button id="btnHeaderUpload" title="Unggah Sprite Sheet (PNG/JPG/WEBP)">📁 Unggah</button>
+
+        <div class="dropdown">
+          <button id="btnSamplesMenu">🧪 Sampel Bawaan ▾</button>
+          <div id="samplesDropdown" class="dropdown-menu hidden">
+            <div class="dropdown-header">Sampel Pixel-Art Prosedural</div>
+            <button class="dropdown-item" data-sample="cat">
+              <span>🐱 Kucing Calico (Sheet Mentah 6-State)</span>
+              <span class="mono" style="font-size:10px;color:var(--st-attack)">48f</span>
+            </button>
+            <button class="dropdown-item" data-sample="knight">
+              <span>⚔️ Ksatria Pixel (Ukuran Bervariasi)</span>
+              <span class="mono" style="font-size:10px;color:var(--st-idle)">24f</span>
+            </button>
+            <button class="dropdown-item" data-sample="slime">
+              <span>🟢 Slime Aksi (6 State)</span>
+              <span class="mono" style="font-size:10px;color:var(--st-walk)">24f</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btnQuickGifHeader" class="btn-success btn-sm" title="Buka Ekspor GIF Animasi (.gif)">🎞️ GIF</button>
+        <button id="btnOpenExport" class="btn-primary">⬇ Ekspor</button>
+        <button id="btnOpenShortcuts" class="btn-icon" title="Pintasan Keyboard">?</button>
+      </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="globalImageInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+    <input type="file" id="jsonLayoutInput" accept="application/json" class="hidden" />
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: PRATINJAU & KONTROLER KARAKTER (6-STATE)                     -->
+    <!-- =================================================================== -->
+    <section id="viewStudio" class="tab-view">
+      <div class="studio-workspace">
+        <!-- LEFT/CENTER: PREVIEW CANVAS + 6-STATE CONTROLLER -->
+        <div class="studio-preview-col">
+          <!-- Preview Toolbar -->
+          <div class="sub-toolbar">
+            <div class="toolbar-group">
+              <span style="font-weight:700;font-size:12px;">Pratinjau</span>
+              <button id="btnPrevZoomOut" class="btn-xs">-</button>
+              <input type="range" id="prevZoomSlider" min="1" max="16" value="4" style="width:74px" />
+              <button id="btnPrevZoomIn" class="btn-xs">+</button>
+              <span id="prevZoomLabel" class="mono" style="font-size:11px;color:var(--accent);width:26px;">4x</span>
+            </div>
+            <div class="toolbar-group">
+              <button id="btnPrevPixel" class="btn-sm active" title="Mode Pixelated / Smooth">Pixel</button>
+              <button id="btnPrevOnion" class="btn-sm" title="Tampilkan Bayangan Frame Sebelumnya">Onion</button>
+              <button id="btnPrevFlipH" class="btn-sm mono" title="Balik Horizontal">Flip H</button>
+              <button id="btnPrevFlipV" class="btn-sm mono" title="Balik Vertikal">Flip V</button>
+              <button id="btnPrevPivot" class="btn-sm" title="Tampilkan Garis Pivot &amp; Jangkar">Pivot</button>
+              <select id="prevBgSelect" style="font-size:11px;">
+                <option value="arena" selected>🏟️ Lantai Arena Pixel</option>
+                <option value="checker">🏁 Checkerboard Gelap</option>
+                <option value="dark">⬛ Gelap Solid</option>
+                <option value="chroma">🟩 Hijau Chroma</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Preview Stage -->
+          <div id="previewStage" class="preview-stage">
+            <canvas id="previewCanvas" class="pixelated"></canvas>
+
+            <!-- Telemetry -->
+            <div class="telemetry-pill mono">
+              <span id="telStateBadge" class="state-badge" style="background:rgba(56,189,248,0.2);color:#38bdf8;">IDLE</span>
+              <span>Frame <strong id="telFrame" style="color:var(--accent)">1/8</strong></span>
+              <span style="color:var(--border-light)">|</span>
+              <span id="telSize">64×64</span>
+              <span style="color:var(--border-light)">|</span>
+              <span id="telFps" style="color:#a5b4fc">8 FPS</span>
+              <span style="color:var(--border-light)">|</span>
+              <span id="telDir" style="color:#4ade80">Kanan →</span>
+            </div>
+
+            <!-- Dead Status Banner -->
+            <div id="deadBanner" class="dead-banner hidden">
+              <span>💀 Karakter Mati</span>
+              <button id="btnRevive" class="btn-success btn-sm">✨ Bangkit (R)</button>
+            </div>
+
+            <!-- Recording Indicator -->
+            <div id="recBadge" class="rec-badge hidden">● Merekam WebM...</div>
+          </div>
+
+          <!-- 6-State Character Controller Dock -->
+          <div class="controller-dock">
+            <div class="controller-header">
+              <div class="toolbar-group">
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Kontroler Karakter 6-State</span>
+                <label style="display:flex;align-items:center;gap:5px;font-size:11px;background:var(--bg-950);padding:3px 8px;border-radius:6px;border:1px solid var(--border);cursor:pointer;">
+                  <input type="checkbox" id="chkGameMode" checked />
+                  <span>Mode Uji Game (Auto-Transisi)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:5px;font-size:11px;background:var(--bg-950);padding:3px 8px;border-radius:6px;border:1px solid var(--border);cursor:pointer;" title="Aktifkan jika gambar sprite asli menghadap ke kiri agar arah gerak kiri/kanan tidak terbalik">
+                  <input type="checkbox" id="chkInvertDir" />
+                  <span>⇄ Mode Terbalik (Sprite Hadap Kiri)</span>
+                </label>
+                <div style="display:flex;gap:3px;">
+                  <button id="btnTestMoveLeft" class="btn-xs" title="Tahan untuk uji gerak ke kiri (A / ←)">◀ Kiri</button>
+                  <button id="btnTestMoveRight" class="btn-xs" title="Tahan untuk uji gerak ke kanan (D / →)">Kanan ▶</button>
+                </div>
+              </div>
+              <button id="btnGotoManualEditor" class="btn-primary btn-sm">✂️ Edit / Atur Kotak Frame Manual</button>
+            </div>
+
+            <div class="state-grid-6">
+              <button class="state-ctrl-btn" data-state="idle"><span>🧍 Idle</span><kbd>1</kbd></button>
+              <button class="state-ctrl-btn" data-state="walk"><span>🚶 Jalan</span><kbd>2</kbd></button>
+              <button class="state-ctrl-btn" data-state="run"><span>🏃 Lari</span><kbd>3</kbd></button>
+              <button class="state-ctrl-btn" data-state="jump"><span>🦘 Lompat</span><kbd>4</kbd></button>
+              <button class="state-ctrl-btn" data-state="attack"><span>⚔️ Serang</span><kbd>5</kbd></button>
+              <button class="state-ctrl-btn" data-state="death"><span>💀 Mati</span><kbd>6</kbd></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: SPRITE SHEET INSPECTOR -->
+        <div class="studio-inspector-col">
+          <div class="sub-toolbar">
+            <div class="toolbar-group">
+              <span style="font-weight:700;font-size:12px;">Inspektor Sheet Rapi</span>
+              <button id="btnSheetZoomOut" class="btn-xs">-</button>
+              <span id="sheetZoomLabel" class="mono" style="font-size:11px;color:#a5b4fc">100%</span>
+              <button id="btnSheetZoomIn" class="btn-xs">+</button>
+            </div>
+            <div class="toolbar-group">
+              <select id="assignStateSelect" style="font-size:11px;">
+                <option value="idle">Idle</option>
+                <option value="walk">Berjalan</option>
+                <option value="run">Berlari</option>
+                <option value="jump">Lompat</option>
+                <option value="attack">Serang</option>
+                <option value="death">Mati</option>
+              </select>
+              <button id="btnAssignSelection" class="btn-sm">Tetapkan</button>
+            </div>
+          </div>
+          <div class="sheet-stage">
+            <div class="sheet-canvas-wrap bg-checker-dark">
+              <canvas id="sheetInspectorCanvas" class="pixelated" style="display:block;cursor:pointer;"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM TIMELINE -->
+      <footer class="timeline-dock">
+        <div class="timeline-controls">
+          <div class="toolbar-group">
+            <button id="btnTlPrev" class="btn-icon" title="Frame Sebelumnya">◀</button>
+            <button id="btnTlPlay" class="btn-primary btn-sm" style="min-width:74px;">⏸ Jeda</button>
+            <button id="btnTlNext" class="btn-icon" title="Frame Berikutnya">▶</button>
+          </div>
+          <div class="toolbar-group">
+            <span style="font-size:11px;color:var(--text-muted);font-weight:600;">FPS</span>
+            <input type="range" id="tlFpsSlider" min="1" max="60" value="8" style="width:90px;" />
+            <input type="number" id="tlFpsInput" min="1" max="60" value="8" class="mono" style="width:48px;text-align:center;" />
+          </div>
+          <div class="toolbar-group">
+            <select id="tlModeSelect" style="font-size:11px;">
+              <option value="loop">🔁 Loop</option>
+              <option value="pingpong">↔️ Ping-Pong</option>
+              <option value="reverse">⏪ Reverse</option>
+              <option value="once">1️⃣ Once</option>
+            </select>
+          </div>
+        </div>
+        <div id="timelineStrip" class="timeline-strip"></div>
+      </footer>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: EDITOR KOTAK FRAME MANUAL & PERAPI SPRITE                    -->
+    <!-- =================================================================== -->
+    <section id="viewEditor" class="tab-view hidden">
+      <!-- Editor Top Toolbar -->
+      <div class="editor-topbar">
+        <div class="toolbar-group">
+          <button id="toolSelect" class="btn-sm active" title="Pilih, Geser &amp; Ubah Ukuran 8-Handle (V)">↖ Pilih/Geser <kbd>V</kbd></button>
+          <button id="toolDraw" class="btn-sm" title="Seret di Kanvas untuk Menggambar Kotak Baru (B)">▭ Gambar Kotak <kbd>B</kbd></button>
+          <button id="toolStamp" class="btn-sm" title="Klik Sekali untuk Menaruh Kotak Ukuran Stempel (S)">📌 Stempel Cepat <kbd>S</kbd></button>
+          <button id="toolPan" class="btn-sm" title="Geser Kanvas (H atau Tahan Spasi)">✋ Pan <kbd>H</kbd></button>
+          <span style="width:1px;height:18px;background:var(--border);margin:0 2px;"></span>
+          <button id="btnToggleGridGen" class="btn-sm">⚡ Generator Grid ▾</button>
+          <button id="btnLoadRawSample" class="btn-sm" title="Muat Sampel Sheet Mentah Kucing Calico">🧪 Sampel Mentah</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="btnEdZoomOut" class="btn-xs">-</button>
+          <span id="edZoomLabel" class="mono" style="font-size:11px;color:var(--accent);width:42px;text-align:center;">100%</span>
+          <button id="btnEdZoomIn" class="btn-xs">+</button>
+          <button id="btnEdZoomFit" class="btn-xs">Pas Layar</button>
+          <button id="btnEdZoom100" class="btn-xs">100%</button>
+          <span style="width:1px;height:18px;background:var(--border);margin:0 2px;"></span>
+          <button id="btnApplyToStudio" class="btn-success btn-sm">✅ Terapkan ke Studio</button>
+          <button id="btnEditorExportGif" class="btn-primary btn-sm" title="Terapkan &amp; Langsung Ekspor GIF (.gif)">🎞️ Ekspor GIF</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Grid Generator -->
+      <div id="gridGenBar" class="grid-gen-bar hidden">
+        <strong style="color:var(--accent);">Generator Grid Awal:</strong>
+        <label>Kolom <input type="number" id="ggCols" min="1" max="64" value="8" /></label>
+        <label>Baris <input type="number" id="ggRows" min="1" max="64" value="6" /></label>
+        <label>Margin X <input type="number" id="ggMarginX" min="0" value="96" /></label>
+        <label>Margin Y <input type="number" id="ggMarginY" min="0" value="64" /></label>
+        <label>Lebar Area <input type="number" id="ggAreaW" min="10" value="448" /></label>
+        <label>Tinggi Area <input type="number" id="ggAreaH" min="10" value="386" /></label>
+        <label>Gap Y <input type="number" id="ggGapY" min="0" value="10" /></label>
+        <button id="btnRunGridGen" class="btn-primary btn-sm">⚡ Buat Kotak Manual dari Grid</button>
+      </div>
+
+      <!-- Editor 3-Column Workspace -->
+      <div class="editor-workspace">
+        <!-- LEFT PANEL: STATE SELECTOR & FRAME ORDER -->
+        <aside class="ed-left-panel">
+          <div class="panel-section">
+            <div class="section-title">
+              <span>State Animasi Aktif</span>
+              <span id="edTotalBoxesBadge" class="mono" style="color:var(--accent);">0 kotak</span>
+            </div>
+            <div id="edStateGrid" class="ed-state-list"></div>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" id="chkFocusActiveState" />
+              <span>Fokus State Aktif Saja di Kanvas</span>
+            </label>
+          </div>
+
+          <div class="panel-section" style="padding-bottom:6px;border-bottom:none;">
+            <div class="section-title" style="margin-bottom:4px;">
+              <span id="edActiveStateListTitle">Daftar Frame (IDLE)</span>
+              <div style="display:flex;gap:4px;">
+                <button id="btnClearStateBoxes" class="btn-xs btn-danger" title="Hapus semua kotak di state ini">Hapus State</button>
+                <button id="btnClearAllBoxes" class="btn-xs btn-danger" title="Bersihkan seluruh kotak">Bersihkan</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="edFrameList" class="ed-frame-list-wrap"></div>
+        </aside>
+
+        <!-- CENTER PANEL: INTERACTIVE MANUAL BOX CANVAS -->
+        <main class="ed-center-panel">
+          <div id="edCanvasContainer" class="ed-canvas-container">
+            <canvas id="edMainCanvas"></canvas>
+            <div id="edCanvasHint" class="ed-canvas-hint">
+              Scroll: Zoom • Tahan Spasi+Seret / Klik Tengah: Pan • Panah: Geser 1px (Shift: 10px) • Ctrl+D: Duplikat • Del: Hapus
+            </div>
+          </div>
+        </main>
+
+        <!-- RIGHT PANEL: MINI PREVIEW, PROPERTIES, BG REMOVAL, PIVOT -->
+        <aside class="ed-right-panel">
+          <!-- 1. Real-Time Mini Preview -->
+          <div class="panel-section">
+            <div class="section-title">
+              <span>Mini Preview Animasi (Real-Time)</span>
+              <span id="edMiniStateBadge" class="mono" style="color:var(--accent);">IDLE</span>
+            </div>
+            <div class="mini-preview-box">
+              <div class="mini-canvas-wrap bg-checker-dark">
+                <canvas id="edMiniCanvas" width="100" height="100" class="pixelated"></canvas>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;gap:4px;">
+                  <button id="btnMiniPlay" class="btn-sm active" style="flex:1;">⏸ Jeda</button>
+                  <button id="btnMiniOnion" class="btn-sm">Onion</button>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:2px;">
+                    <span>Kecepatan (FPS)</span>
+                    <span id="edMiniFpsVal" class="mono" style="color:var(--accent);">8 FPS</span>
+                  </div>
+                  <input type="range" id="edMiniFps" min="1" max="30" value="8" style="width:100%;" />
+                </div>
+                <div style="font-size:10px;color:var(--text-dim);">Garis merah = garis tanah/pivot</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Selected Box Precision Properties -->
+          <div class="panel-section">
+            <div class="section-title">
+              <span>Properti Kotak Terpilih</span>
+              <span id="edSelBoxId" class="mono" style="color:var(--text-dim);">Tidak ada</span>
+            </div>
+            <div class="prop-grid-2" style="margin-bottom:6px;">
+              <div class="prop-field"><label>Posisi X</label><input type="number" id="propX" /></div>
+              <div class="prop-field"><label>Posisi Y</label><input type="number" id="propY" /></div>
+              <div class="prop-field"><label>Lebar (W)</label><input type="number" id="propW" min="2" /></div>
+              <div class="prop-field"><label>Tinggi (H)</label><input type="number" id="propH" min="2" /></div>
+              <div class="prop-field"><label>Offset Pivot X</label><input type="number" id="propOx" /></div>
+              <div class="prop-field"><label>Offset Pivot Y</label><input type="number" id="propOy" /></div>
+            </div>
+
+            <!-- 1px Micro Nudge -->
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+              <span style="font-size:10px;color:var(--text-muted);">Geser Mikro (1px)</span>
+              <div style="display:flex;gap:3px;">
+                <button id="btnNudgeL" class="btn-xs">←</button>
+                <button id="btnNudgeU" class="btn-xs">↑</button>
+                <button id="btnNudgeD" class="btn-xs">↓</button>
+                <button id="btnNudgeR" class="btn-xs">→</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <button id="btnAutoFitBox" class="btn-sm" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;">🎯 Ketatkan ke Piksel (Auto-Fit)</button>
+              <button id="btnMatchStateSize" class="btn-sm">📐 Samakan Ukuran Kotak di State Ini</button>
+              <button id="btnSetStampSize" class="btn-sm">📌 Jadikan Ukuran Stempel (<span id="stampSizeLabel" class="mono">52×52</span>)</button>
+            </div>
+          </div>
+
+          <!-- 3. Smart Background Removal (BFS Flood-Fill) -->
+          <div class="panel-section">
+            <div class="section-title">
+              <span>Hapus Latar Cerdas (BFS Tepi)</span>
+              <label style="display:flex;align-items:center;gap:4px;text-transform:none;font-weight:500;cursor:pointer;">
+                <input type="checkbox" id="chkBgRemove" checked /> Aktif
+              </label>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <input type="color" id="bgColorPicker" value="#ffffff" style="width:32px;height:28px;padding:1px;cursor:pointer;" />
+              <span id="bgColorHex" class="mono" style="font-size:11px;flex:1;">#FFFFFF</span>
+              <button id="btnEyedropper" class="btn-sm" title="Klik warna latar di kanvas gambar">💧 Pipet</button>
+            </div>
+            <div style="margin-bottom:6px;">
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:2px;">
+                <span>Toleransi Warna</span>
+                <span id="bgTolVal" class="mono" style="color:#4ade80;">28</span>
+              </div>
+              <input type="range" id="bgTolSlider" min="0" max="100" value="28" style="width:100%;" />
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:2px;">
+                <span>Despill / Haluskan Tepi</span>
+                <span id="bgDespillVal" class="mono" style="color:#4ade80;">0 px</span>
+              </div>
+              <input type="range" id="bgDespillSlider" min="0" max="2" step="1" value="0" style="width:100%;" />
+            </div>
+          </div>
+
+          <!-- 4. Pivot / Anchor Alignment & Output Size -->
+          <div class="panel-section">
+            <div class="section-title">
+              <span>Perapi Titik Sprite (Pivot)</span>
+              <span id="anchorNameLabel" style="color:#c084fc;text-transform:none;">Tengah-Bawah</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                <div class="prop-field">
+                  <label>Ukuran Output Frame</label>
+                  <select id="outSizeMode">
+                    <option value="auto" selected>Otomatis (Kotak Terbesar)</option>
+                    <option value="custom">Kustom (W × H)</option>
+                  </select>
+                </div>
+                <div id="customOutInputs" class="prop-grid-2 hidden">
+                  <div class="prop-field"><label>Lebar</label><input type="number" id="outCustomW" value="64" min="8" max="512" /></div>
+                  <div class="prop-field"><label>Tinggi</label><input type="number" id="outCustomH" value="64" min="8" max="512" /></div>
+                </div>
+              </div>
+              <!-- 3x3 Anchor Grid -->
+              <div id="anchorGrid" class="anchor-grid" title="Titik Jangkar (Pivot)">
+                <button class="anchor-cell" data-ax="0" data-ay="0" data-name="Kiri-Atas"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="0.5" data-ay="0" data-name="Tengah-Atas"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="1" data-ay="0" data-name="Kanan-Atas"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="0" data-ay="0.5" data-name="Kiri-Tengah"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="0.5" data-ay="0.5" data-name="Tengah"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="1" data-ay="0.5" data-name="Kanan-Tengah"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="0" data-ay="1" data-name="Kiri-Bawah"><span class="dot"></span></button>
+                <button class="anchor-cell active" data-ax="0.5" data-ay="1" data-name="Tengah-Bawah"><span class="dot"></span></button>
+                <button class="anchor-cell" data-ax="1" data-ay="1" data-name="Kanan-Bawah"><span class="dot"></span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Save / Load Layout JSON -->
+          <div class="panel-section" style="border-bottom:none;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;gap:6px;">
+              <button id="btnSaveLayoutJson" class="btn-sm" style="flex:1;">💾 Simpan JSON</button>
+              <button id="btnLoadLayoutJson" class="btn-sm" style="flex:1;">📂 Muat JSON</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EKSPOR                                                          -->
+  <!-- ===================================================================== -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Ekspor Aset &amp; Animasi</span>
+        <button id="btnCloseExport" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <button id="expGifAnim" class="export-row" style="border-color:rgba(52,211,153,0.55);background:rgba(16,185,129,0.1);">
+          <div>
+            <div style="color:#6ee7b7;font-weight:700;">🎞️ Ekspor GIF Animasi (.gif)</div>
+            <div class="export-row-desc">Encoder GIF89a murni: transparan, skala pixel tajam, &amp; pratinjau langsung.</div>
+          </div>
+          <span class="mono" style="color:#34d399;font-weight:700;">.GIF</span>
+        </button>
+        <button id="expFramePng" class="export-row">
+          <div>
+            <div>Frame Aktif (PNG Transparan)</div>
+            <div class="export-row-desc">Unduh frame yang sedang tampil di pratinjau.</div>
+          </div>
+          <span class="mono" style="color:var(--accent)">.PNG</span>
+        </button>
+        <button id="expStripPng" class="export-row">
+          <div>
+            <div>Strip Animasi Aktif (PNG Horizontal)</div>
+            <div class="export-row-desc">Gabungkan seluruh frame pada state aktif dalam 1 baris.</div>
+          </div>
+          <span class="mono" style="color:#a5b4fc">STRIP</span>
+        </button>
+        <button id="expPackedPng" class="export-row">
+          <div>
+            <div>Sprite Sheet Rapi / Packed Transparan (PNG)</div>
+            <div class="export-row-desc">Unduh sprite sheet bersih hasil rakitan kotak manual.</div>
+          </div>
+          <span class="mono" style="color:#4ade80">SHEET</span>
+        </button>
+        <button id="expMetaJson" class="export-row">
+          <div>
+            <div>Metadata JSON (Kotak Manual &amp; 6-State)</div>
+            <div class="export-row-desc">Menyertakan definisi kotak manual, pivot, dan pemetaan state.</div>
+          </div>
+          <span class="mono" style="color:#facc15">.JSON</span>
+        </button>
+        <button id="expVideoWebm" class="export-row">
+          <div>
+            <div>Rekam Video Animasi (WebM)</div>
+            <div class="export-row-desc">Rekam pratinjau animasi aktif menjadi file video WebM.</div>
+          </div>
+          <span class="mono" style="color:#f87171">.WEBM</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EKSPOR GIF ANIMASI (GIF89a MURNI)                               -->
+  <!-- ===================================================================== -->
+  <div id="gifModal" class="modal-backdrop hidden">
+    <div class="modal-card gif-modal-card">
+      <div class="modal-header">
+        <span>🎞️ Ekspor Animasi ke GIF (.gif)</span>
+        <button id="btnCloseGifModal" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="gif-grid">
+          <!-- Left: Settings -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="prop-field">
+              <label>Sumber Animasi</label>
+              <select id="gifSourceSelect">
+                <option value="active">State Aktif Saat Ini</option>
+                <option value="selection">Seleksi / Klip Saat Ini</option>
+                <option value="all_showcase">Semua State Berurutan (Showcase 6 State)</option>
+              </select>
+            </div>
+
+            <div class="prop-grid-2">
+              <div class="prop-field">
+                <label>Skala Pixel (Tajam)</label>
+                <select id="gifScaleSelect">
+                  <option value="1">1x (Asli)</option>
+                  <option value="2">2x</option>
+                  <option value="4" selected>4x (Rekomendasi)</option>
+                  <option value="6">6x</option>
+                  <option value="8">8x</option>
+                </select>
+              </div>
+              <div class="prop-field">
+                <label>FPS Output (1–50)</label>
+                <input type="number" id="gifFpsInput" min="1" max="50" value="8" />
+              </div>
+            </div>
+
+            <div class="prop-grid-2">
+              <div class="prop-field">
+                <label>Latar Belakang GIF</label>
+                <select id="gifBgSelect">
+                  <option value="transparent" selected>🏁 Transparan (Alpha)</option>
+                  <option value="solid">🎨 Warna Solid</option>
+                  <option value="arena">🏟️ Lantai Arena Pixel</option>
+                </select>
+              </div>
+              <div class="prop-field">
+                <label>Mode Pemutaran</label>
+                <select id="gifPlayModeSelect">
+                  <option value="normal">Normal</option>
+                  <option value="pingpong">Ping-Pong</option>
+                  <option value="reverse">Reverse</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="gifSolidColorRow" class="hidden" style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:11px;color:var(--text-muted);">Warna Latar:</span>
+              <input type="color" id="gifSolidColor" value="#0f172a" style="width:36px;height:26px;padding:1px;cursor:pointer;" />
+              <span id="gifSolidHex" class="mono" style="font-size:11px;">#0F172A</span>
+            </div>
+
+            <div class="prop-grid-2">
+              <div class="prop-field">
+                <label>Pengulangan (Loop)</label>
+                <select id="gifLoopSelect">
+                  <option value="0" selected>🔁 Loop Selamanya</option>
+                  <option value="1">1️⃣ Sekali Putar</option>
+                </select>
+              </div>
+              <div class="prop-field" style="display:flex;align-items:flex-end;">
+                <label style="display:flex;align-items:center;gap:6px;background:var(--bg-950);border:1px solid var(--border);padding:5px 8px;border-radius:6px;width:100%;cursor:pointer;margin:0;color:var(--text-main);">
+                  <input type="checkbox" id="gifFlipH" />
+                  <span>Balik Horizontal</span>
+                </label>
+              </div>
+            </div>
+
+            <button id="btnGenerateGif" class="btn-primary" style="width:100%;padding:8px;">⚡ Buat &amp; Pratinjau GIF</button>
+
+            <div id="gifProgressWrap" class="hidden" style="display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
+                <span id="gifProgressText">Mengodekan GIF89a...</span>
+                <span id="gifProgressPct" class="mono">0%</span>
+              </div>
+              <div class="gif-progress-track"><div id="gifProgressFill" class="gif-progress-fill"></div></div>
+            </div>
+          </div>
+
+          <!-- Right: Live Preview & Download -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="gif-preview-stage bg-checker-dark">
+              <img id="gifResultImg" class="hidden" alt="Pratinjau GIF" />
+              <div id="gifEmptyHint" style="text-align:center;color:var(--text-dim);font-size:11px;padding:12px;">
+                Klik <b>Buat &amp; Pratinjau GIF</b> untuk melihat hasil animasi .gif asli di sini.
+              </div>
+            </div>
+
+            <div id="gifMetaInfo" class="mono" style="font-size:11px;color:var(--text-muted);text-align:center;background:var(--bg-950);padding:6px;border-radius:6px;border:1px solid var(--border);">
+              Dimensi: — • Frame: — • Ukuran: —
+            </div>
+
+            <button id="btnDownloadGif" class="btn-success" style="width:100%;padding:8px;" disabled>⬇ Unduh File .GIF</button>
+            <button id="btnDownloadAllStatesGif" class="btn-sm" style="width:100%;" title="Ekspor tiap state (Idle, Walk, Run, Jump, Attack, Die) menjadi file .gif terpisah">📦 Unduh Semua State (GIF Terpisah)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PINTASAN KEYBOARD                                               -->
+  <!-- ===================================================================== -->
+  <div id="shortcutsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>⌨️ Pintasan Keyboard</span>
+        <button id="btnCloseShortcuts" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body" style="font-size:12px;">
+        <div class="section-title" style="margin-bottom:2px;">Tab 1 — Pratinjau &amp; Kontroler 6-State</div>
+        <div style="display:flex;justify-content:space-between;"><span>Pilih State (Idle → Mati)</span><span><kbd>1</kbd> – <kbd>6</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Berjalan Kiri / Kanan</span><span><kbd>A</kbd>/<kbd>D</kbd> atau <kbd>←</kbd>/<kbd>→</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Berlari (tahan sambil jalan)</span><span><kbd>Shift</kbd> + <kbd>A</kbd>/<kbd>D</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Lompat / Putar-Jeda</span><span><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Serang</span><span><kbd>J</kbd> atau <kbd>Enter</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Mati / Bangkit</span><span><kbd>K</kbd> / <kbd>R</kbd></span></div>
+
+        <div class="section-title" style="margin-top:8px;margin-bottom:2px;">Tab 2 — Editor Kotak Frame Manual</div>
+        <div style="display:flex;justify-content:space-between;"><span>Pilih/Geser • Gambar • Stempel • Pan</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>S</kbd> <kbd>H</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Geser Kanvas Cepat (Pan)</span><span>Tahan <kbd>Space</kbd> + Seret</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Geser Kotak 1px / 10px</span><span><kbd>Panah</kbd> / <kbd>Shift</kbd>+<kbd>Panah</kbd></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Duplikat / Hapus Kotak Terpilih</span><span><kbd>Ctrl+D</kbd> / <kbd>Del</kbd></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION ENGINE                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // 1. STATE DEFINITIONS & CONSTANTS
+      // =====================================================================
+      const STATE_KEYS = ['idle', 'walk', 'run', 'jump', 'attack', 'death'];
+      const STATE_INFO = {
+        idle:   { label: 'Idle',     short: 'IDLE',   color: '#38bdf8', fps: 7 },
+        walk:   { label: 'Berjalan', short: 'WALK',   color: '#4ade80', fps: 10 },
+        run:    { label: 'Berlari',  short: 'RUN',    color: '#facc15', fps: 14 },
+        jump:   { label: 'Lompat',   short: 'JUMP',   color: '#c084fc', fps: 11 },
+        attack: { label: 'Serang',   short: 'ATTACK', color: '#fb923c', fps: 13 },
+        death:  { label: 'Mati',     short: 'DIE',    color: '#f87171', fps: 8 },
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const previewCtx = $('previewCanvas').getContext('2d');
+      const sheetInspCtx = $('sheetInspectorCanvas').getContext('2d');
+      const edCtx = $('edMainCanvas').getContext('2d');
+      const edMiniCtx = $('edMiniCanvas').getContext('2d');
+
+      function toast(msg, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        $('toastContainer').appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.2s'; setTimeout(() => el.remove(), 220); }, 2400);
+      }
+
+      // =====================================================================
+      // 2. APPLICATION DATA MODEL
+      // =====================================================================
+      const app = {
+        activeTab: 'studio', // 'studio' | 'editor'
+        lastTime: 0,
+      };
+
+      // Tab 1: Packed Studio State
+      const studio = {
+        packedCanvas: null,
+        fileName: 'kucing_calico_packed.png',
+        frameW: 64, frameH: 64,
+        cols: 8, rows: 6,
+        frames: [], // { index, row, col, x, y, w, h }
+        stateMap: {
+          idle:   { frames: [], fps: 7 },
+          walk:   { frames: [], fps: 10 },
+          run:    { frames: [], fps: 14 },
+          jump:   { frames: [], fps: 11 },
+          attack: { frames: [], fps: 13 },
+          death:  { frames: [], fps: 8 },
+        },
+        activeState: 'idle',
+        selectedFrames: [],
+        gameMode: true,
+        isDead: false,
+        held: { left: false, right: false, shift: false },
+        arenaScrollX: 0,
+        jumpY: 0, jumpVelY: 0, isJumping: false,
+
+        isPlaying: true,
+        fps: 7,
+        playMode: 'loop',
+        step: 0,
+        ppDir: 1,
+        accum: 0,
+
+        zoom: 4,
+        pixelated: true,
+        onion: false,
+        facingDir: 'right', // Arah gerak/hadap logis karakter ('left' | 'right')
+        invertDir: false,   // True jika gambar sprite asli menghadap ke kiri
+        flipH: false,
+        flipV: false,
+        showPivot: false,
+        bgMode: 'arena',
+        sheetZoom: 1,
+        lastClickedInsp: 0,
+      };
+
+      // Tab 2: Manual Box Editor State
+      let nextBoxId = 1;
+      const editor = {
+        rawImage: null,
+        rawName: 'kucing_calico_mentah.png',
+        boxes: [], // { id, state, x, y, w, h, ox, oy }
+        activeState: 'idle',
+        selectedBoxId: null,
+        focusActiveOnly: false,
+
+        tool: 'select', // 'select' | 'draw' | 'stamp' | 'pan' | 'eyedropper'
+        prevTool: 'select',
+        stampW: 52, stampH: 52,
+
+        // Viewport transform
+        zoom: 1,
+        panX: 30, panY: 20,
+        spaceDown: false,
+        mouseImgX: 0, mouseImgY: 0,
+        mouseInside: false,
+
+        // Dragging interaction
+        dragMode: null, // 'move' | 'resize' | 'draw' | 'pan'
+        resizeHandle: null, // 'nw','n','ne','e','se','s','sw','w'
+        dragStartScreenX: 0, dragStartScreenY: 0,
+        dragStartImgX: 0, dragStartImgY: 0,
+        dragOrigBox: null,
+        drawPreviewRect: null,
+
+        // Smart BG Removal
+        bgRemove: true,
+        bgColor: [255, 255, 255],
+        bgTol: 28,
+        bgDespill: 0,
+
+        // Pivot & Output
+        outSizeMode: 'auto', // 'auto' | 'custom'
+        outCustomW: 64, outCustomH: 64,
+        anchorX: 0.5, anchorY: 1.0,
+
+        // Mini preview
+        miniPlaying: true,
+        miniOnion: false,
+        miniFps: 8,
+        miniStep: 0,
+        miniAccum: 0,
+      };
+
+      // =====================================================================
+      // 3. PROCEDURAL PIXEL-ART SAMPLES
+      // =====================================================================
+      function px(ctx, ox, oy, x, y, w, h, col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(ox + x), Math.round(oy + y), Math.round(w), Math.round(h));
+      }
+
+      /**
+       * SAMPLE 1: Kucing Calico (Sheet Mentah 6-State)
+       * Latar putih solid, judul atas, label teks kiri, jarak kotak sedikit tidak rata!
+       */
+      function createCalicoRawSample() {
+        const clean = document.createElement('canvas');
+        clean.width = 256; clean.height = 192;
+        const cctx = clean.getContext('2d');
+        const OUT = '#111827', WHT = '#fffaf0', SHD = '#e5d5c5', ORG = '#ea8c2e', BRN = '#4a3222', PNK = '#f29ca3';
+
+        function drawSit(ox, oy, bob, tail, blink, paw = 0, slash = 0) {
+          px(cctx, ox, oy, 22, 16 + bob, 3, 10, OUT);
+          px(cctx, ox, oy, 23 + tail, 13 + bob, 3, 5, OUT);
+          px(cctx, ox, oy, 23, 17 + bob, 1, 8, WHT);
+          px(cctx, ox, oy, 23, 19 + bob, 1, 3, ORG);
+          px(cctx, ox, oy, 24 + tail, 14 + bob, 1, 3, BRN);
+
+          px(cctx, ox, oy, 9, 16 + bob, 14, 12, OUT);
+          px(cctx, ox, oy, 10, 17 + bob, 12, 10, WHT);
+          px(cctx, ox, oy, 10, 18 + bob, 3, 5, BRN);
+          px(cctx, ox, oy, 10, 23 + bob, 2, 3, ORG);
+          px(cctx, ox, oy, 19, 20 + bob, 3, 6, ORG);
+          px(cctx, ox, oy, 19, 17 + bob, 2, 3, BRN);
+          px(cctx, ox, oy, 12, 22 + bob, 1, 5, SHD);
+          px(cctx, ox, oy, 19, 22 + bob, 1, 5, SHD);
+          px(cctx, ox, oy, 15, 22 + bob, 2, 5, OUT);
+
+          px(cctx, ox, oy, 9, 5 + bob, 4, 4, OUT);
+          px(cctx, ox, oy, 19, 5 + bob, 4, 4, OUT);
+          px(cctx, ox, oy, 10, 6 + bob, 2, 3, PNK);
+          px(cctx, ox, oy, 20, 6 + bob, 2, 3, PNK);
+          px(cctx, ox, oy, 9, 8 + bob, 14, 9, OUT);
+          px(cctx, ox, oy, 10, 9 + bob, 12, 7, WHT);
+          px(cctx, ox, oy, 10, 9 + bob, 5, 4, BRN);
+          px(cctx, ox, oy, 17, 9 + bob, 5, 4, ORG);
+          if (!blink) {
+            px(cctx, ox, oy, 12, 11 + bob, 2, 2, OUT);
+            px(cctx, ox, oy, 18, 11 + bob, 2, 2, OUT);
+            px(cctx, ox, oy, 12, 11 + bob, 1, 1, '#fff');
+            px(cctx, ox, oy, 18, 11 + bob, 1, 1, '#fff');
+          } else {
+            px(cctx, ox, oy, 12, 12 + bob, 2, 1, OUT);
+            px(cctx, ox, oy, 18, 12 + bob, 2, 1, OUT);
+          }
+          px(cctx, ox, oy, 15, 13 + bob, 2, 1, PNK);
+          px(cctx, ox, oy, 14, 14 + bob, 1, 1, OUT);
+          px(cctx, ox, oy, 16, 14 + bob, 2, 1, OUT);
+
+          if (paw > 0) {
+            px(cctx, ox, oy, 20, 17 + bob, 4 + paw, 3, OUT);
+            px(cctx, ox, oy, 21, 18 + bob, 2 + paw, 1, WHT);
+          }
+          if (slash === 1) {
+            px(cctx, ox, oy, 26, 11, 2, 10, '#38bdf8');
+            px(cctx, ox, oy, 28, 13, 2, 8, '#0284c7');
+          } else if (slash === 2) {
+            px(cctx, ox, oy, 27, 14, 2, 6, '#38bdf8');
+          }
+        }
+
+        function drawQuad(ox, oy, yOff, legA, legB, stretch, tailUp, tilt = 0) {
+          px(cctx, ox, oy, 3 - stretch, 11 + yOff - tailUp, 3, 7, OUT);
+          px(cctx, ox, oy, 4 - stretch, 12 + yOff - tailUp, 1, 5, ORG);
+          px(cctx, ox, oy, 4 - stretch, 12 + yOff - tailUp, 1, 2, BRN);
+
+          px(cctx, ox, oy, 6 - stretch, 15 + yOff, 14 + stretch * 2, 8, OUT);
+          px(cctx, ox, oy, 7 - stretch, 16 + yOff, 12 + stretch * 2, 6, WHT);
+          px(cctx, ox, oy, 8 - stretch, 16 + yOff, 5, 3, BRN);
+          px(cctx, ox, oy, 13, 16 + yOff, 5, 3, ORG);
+
+          px(cctx, ox, oy, 7 - stretch + legA, 22 + yOff, 3, 6 - tilt, OUT);
+          px(cctx, ox, oy, 8 - stretch + legA, 23 + yOff, 1, 4 - tilt, WHT);
+          px(cctx, ox, oy, 16 + stretch + legB, 22 + yOff, 3, 6 - tilt, OUT);
+          px(cctx, ox, oy, 17 + stretch + legB, 23 + yOff, 1, 4 - tilt, WHT);
+
+          const hx = 17 + stretch, hy = 9 + yOff - tilt;
+          px(cctx, ox, oy, hx, hy - 3, 3, 4, OUT);
+          px(cctx, ox, oy, hx + 6, hy - 3, 3, 4, OUT);
+          px(cctx, ox, oy, hx + 1, hy - 2, 1, 2, PNK);
+          px(cctx, ox, oy, hx + 7, hy - 2, 1, 2, PNK);
+          px(cctx, ox, oy, hx, hy, 10, 8, OUT);
+          px(cctx, ox, oy, hx + 1, hy + 1, 8, 6, WHT);
+          px(cctx, ox, oy, hx + 1, hy + 1, 4, 3, BRN);
+          px(cctx, ox, oy, hx + 5, hy + 1, 4, 3, ORG);
+          px(cctx, ox, oy, hx + 6, hy + 3, 2, 2, OUT);
+          px(cctx, ox, oy, hx + 6, hy + 3, 1, 1, '#fff');
+          px(cctx, ox, oy, hx + 8, hy + 5, 1, 1, PNK);
+        }
+
+        for (let i = 0; i < 8; i++) drawSit(i * 32, 0, (i === 3 || i === 4) ? 1 : 0, (i % 4 < 2) ? 0 : 1, i === 6);
+        const wLeg = [-2, -1, 0, 1, 2, 1, 0, -1];
+        for (let i = 0; i < 8; i++) drawQuad(i * 32, 32, i % 2 === 0 ? 0 : -1, wLeg[i], -wLeg[i], 0, i % 4 < 2 ? 1 : 0);
+        const rStr = [0, 1, 2, 2, 1, 0, 1, 2], rY = [0, -1, -2, -2, -1, 0, -1, -2];
+        for (let i = 0; i < 8; i++) drawQuad(i * 32, 64, rY[i], i % 2 === 0 ? -3 : 2, i % 2 === 0 ? 3 : -2, rStr[i], -1);
+        const jArc = [1, -1, -4, -6, -6, -3, 0, 1];
+        for (let i = 0; i < 8; i++) drawQuad(i * 32, 96, jArc[i], i < 4 ? -2 : 2, i < 4 ? 2 : -1, (i >= 2 && i <= 5) ? 1 : 0, 0, (i >= 2 && i <= 5) ? 1 : 0);
+        const aPaw = [0, 1, 3, 4, 3, 1, 0, 0], aSl = [0, 0, 1, 2, 0, 0, 0, 0];
+        for (let i = 0; i < 8; i++) drawSit(i * 32, 128, (i === 2 || i === 3) ? -1 : 0, 1, false, aPaw[i], aSl[i]);
+        drawSit(0, 160, -1, 1, false);
+        px(cctx, 0, 160, 10, 9, 12, 7, 'rgba(239,68,68,0.45)');
+        for (let i = 1; i < 8; i++) {
+          const ox = i * 32, oy = 160, fl = Math.min(4, i);
+          px(cctx, ox, oy, 6, 17 + fl, 15, 7, OUT);
+          px(cctx, ox, oy, 7, 18 + fl, 13, 5, WHT);
+          px(cctx, ox, oy, 8, 18 + fl, 5, 3, BRN);
+          px(cctx, ox, oy, 14, 19 + fl, 4, 3, ORG);
+          px(cctx, ox, oy, 19, 16 + fl, 9, 8, OUT);
+          px(cctx, ox, oy, 20, 17 + fl, 7, 6, WHT);
+          px(cctx, ox, oy, 21, 17 + fl, 5, 2, ORG);
+          px(cctx, ox, oy, 22, 19 + fl, 1, 1, OUT); px(cctx, ox, oy, 24, 19 + fl, 1, 1, OUT);
+          px(cctx, ox, oy, 23, 20 + fl, 1, 1, OUT);
+          px(cctx, ox, oy, 22, 21 + fl, 1, 1, OUT); px(cctx, ox, oy, 24, 21 + fl, 1, 1, OUT);
+        }
+
+        // Compose raw sheet with solid white BG, title, left labels, slight asymmetric offsets
+        const cellW = 56, cellH = 56, gapY = 10;
+        const padL = 96, padT = 64, padR = 24, padB = 24;
+        const totalW = padL + 8 * cellW + padR;
+        const totalH = padT + 6 * cellH + 5 * gapY + padB;
+
+        const raw = document.createElement('canvas');
+        raw.width = totalW; raw.height = totalH;
+        const rctx = raw.getContext('2d');
+        rctx.imageSmoothingEnabled = false;
+        rctx.fillStyle = '#ffffff';
+        rctx.fillRect(0, 0, totalW, totalH);
+
+        rctx.fillStyle = '#111827';
+        rctx.font = 'bold 20px monospace';
+        rctx.textAlign = 'center';
+        rctx.fillText('CALICO CAT — RAW CHARACTER SPRITE SHEET', totalW / 2, 38);
+
+        const boxes = [];
+        const labels = ['IDLE', 'WALK', 'RUN', 'JUMP', 'ATTACK', 'DIE'];
+        for (let r = 0; r < 6; r++) {
+          const ry = padT + r * (cellH + gapY);
+          rctx.fillStyle = '#111827';
+          rctx.font = 'bold 13px monospace';
+          rctx.textAlign = 'right';
+          rctx.fillText(labels[r], padL - 14, ry + cellH / 2 + 5);
+
+          for (let c = 0; c < 8; c++) {
+            const rx = padL + c * cellW;
+            const jx = ((c * 3 + r) % 5) - 2; // slight intentional asymmetry
+            const jy = ((c + r * 2) % 3) - 1;
+            rctx.strokeStyle = '#d1d5db';
+            rctx.strokeRect(rx + 0.5, ry + 0.5, cellW - 1, cellH - 1);
+            rctx.drawImage(clean, c * 32, r * 32, 32, 32, rx + 8 + jx, ry + 10 + jy, 40, 40);
+
+            boxes.push({
+              id: nextBoxId++,
+              state: STATE_KEYS[r],
+              x: rx + 2, y: ry + 2,
+              w: cellW - 4, h: cellH - 4,
+              ox: 0, oy: 0
+            });
+          }
+        }
+        return { canvas: raw, name: 'kucing_calico_mentah.png', boxes, bgRemove: true, bgColor: [255, 255, 255] };
+      }
+
+      /**
+       * SAMPLE 2: Ksatria Pixel (Ukuran Frame Bervariasi)
+       * Demonstrasi kotak manual dengan ukuran berbeda-beda (Serang jauh lebih lebar!)
+       */
+      function createKnightVariableSample() {
+        const raw = document.createElement('canvas');
+        raw.width = 480; raw.height = 360;
+        const ctx = raw.getContext('2d');
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, raw.width, raw.height);
+
+        const boxes = [];
+        function drawKnight(x, y, bob, leg, wideSlash, dead) {
+          if (dead) {
+            px(ctx, x, y, 4, 24, 26, 8, '#475569');
+            px(ctx, x, y, 6, 25, 22, 6, '#94a3b8');
+            px(ctx, x, y, 2, 22, 9, 8, '#cbd5e1');
+            return;
+          }
+          px(ctx, x, y, 10 + leg, 26, 5, 7, '#334155');
+          px(ctx, x, y, 18 - leg, 26, 5, 7, '#475569');
+          px(ctx, x, y, 9, 15 + bob, 15, 12, '#475569');
+          px(ctx, x, y, 10, 16 + bob, 13, 10, '#94a3b8');
+          px(ctx, x, y, 9, 5 + bob, 15, 11, '#475569');
+          px(ctx, x, y, 10, 6 + bob, 13, 9, '#e2e8f0');
+          px(ctx, x, y, 13, 9 + bob, 10, 4, '#0f172a');
+          px(ctx, x, y, 15, 10 + bob, 2, 2, '#38bdf8');
+          px(ctx, x, y, 20, 10 + bob, 2, 2, '#38bdf8');
+          if (wideSlash) {
+            px(ctx, x, y, 24, 15 + bob, 24, 4, '#f8fafc');
+            px(ctx, x, y, 36, 4, 14, 28, '#38bdf8');
+          } else {
+            px(ctx, x, y, 25, 4 + bob, 3, 15, '#e2e8f0');
+          }
+        }
+
+        // Idle (4 narrow boxes)
+        for (let i = 0; i < 4; i++) {
+          const bx = 20 + i * 50, by = 20;
+          drawKnight(bx, by, i % 2, 0, false, false);
+          boxes.push({ id: nextBoxId++, state: 'idle', x: bx, y: by, w: 34, h: 36, ox: 0, oy: 0 });
+        }
+        // Walk (4 boxes)
+        for (let i = 0; i < 4; i++) {
+          const bx = 20 + i * 52, by = 76;
+          drawKnight(bx, by, i % 2, i % 2 === 0 ? -2 : 2, false, false);
+          boxes.push({ id: nextBoxId++, state: 'walk', x: bx, y: by, w: 36, h: 36, ox: 0, oy: 0 });
+        }
+        // Run (4 boxes)
+        for (let i = 0; i < 4; i++) {
+          const bx = 240 + i * 54, by = 76;
+          drawKnight(bx, by, i % 2 ? -2 : 0, i % 2 === 0 ? -3 : 3, false, false);
+          boxes.push({ id: nextBoxId++, state: 'run', x: bx, y: by, w: 38, h: 36, ox: 0, oy: 0 });
+        }
+        // Jump (4 tall boxes)
+        const jY = [0, -8, -12, -4];
+        for (let i = 0; i < 4; i++) {
+          const bx = 20 + i * 56, by = 136;
+          drawKnight(bx, by + 12 + jY[i], 0, 2, false, false);
+          boxes.push({ id: nextBoxId++, state: 'jump', x: bx, y: by, w: 38, h: 48, ox: 0, oy: 0 });
+        }
+        // Attack (4 WIDE boxes — 58px wide!)
+        for (let i = 0; i < 4; i++) {
+          const bx = 20 + i * 74, by = 210;
+          drawKnight(bx, by, 0, 0, i === 1 || i === 2, false);
+          boxes.push({ id: nextBoxId++, state: 'attack', x: bx, y: by, w: 58, h: 38, ox: 0, oy: 0 });
+        }
+        // Death (4 boxes)
+        for (let i = 0; i < 4; i++) {
+          const bx = 20 + i * 54, by = 274;
+          drawKnight(bx, by, 0, 0, false, i >= 1);
+          boxes.push({ id: nextBoxId++, state: 'death', x: bx, y: by, w: 38, h: 36, ox: 0, oy: 0 });
+        }
+
+        return { canvas: raw, name: 'ksatria_variasi_kotak.png', boxes, bgRemove: true, bgColor: [30, 41, 59] };
+      }
+
+      /**
+       * SAMPLE 3: Slime Aksi (6-State)
+       */
+      function createSlimeSample() {
+        const raw = document.createElement('canvas');
+        raw.width = 240; raw.height = 300;
+        const ctx = raw.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, raw.width, raw.height);
+
+        const boxes = [];
+        function drawSlime(x, y, sx, sy, yOff, spike, dead) {
+          if (dead) {
+            px(ctx, x, y, 4, 28, 32, 6, '#15803d');
+            px(ctx, x, y, 7, 29, 26, 4, '#4ade80');
+            return;
+          }
+          const w = Math.round(24 * sx), h = Math.round(18 * sy);
+          const bx = Math.round(20 - w / 2), by = Math.round(32 - h + yOff);
+          px(ctx, x, y, bx - 1, by - 1, w + 2, h + 2, '#052e16');
+          px(ctx, x, y, bx, by, w, h, '#22c55e');
+          px(ctx, x, y, bx + 2, by + 2, Math.max(4, w - 6), Math.max(3, h - 8), '#86efac');
+          px(ctx, x, y, bx + w - 8, by + 5, 2, 3, '#052e16');
+          px(ctx, x, y, bx + w - 4, by + 5, 2, 3, '#052e16');
+          if (spike) {
+            px(ctx, x, y, bx + w, by + 4, 10, 4, '#bbf7d0');
+            px(ctx, x, y, bx + w + 8, by + 5, 4, 2, '#fff');
+          }
+        }
+
+        const states = [
+          { key: 'idle',   fn: (i) => [1 + (i % 2) * 0.1, 1 - (i % 2) * 0.1, 0, false, false] },
+          { key: 'walk',   fn: (i) => [1.1 - (i % 2) * 0.2, 0.9 + (i % 2) * 0.2, -(i % 2) * 3, false, false] },
+          { key: 'run',    fn: (i) => [1.25 - (i % 2) * 0.3, 0.8 + (i % 2) * 0.3, -(i % 2) * 5, false, false] },
+          { key: 'jump',   fn: (i) => [0.85, 1.25, [0, -8, -12, -4][i], false, false] },
+          { key: 'attack', fn: (i) => [1.2, 0.9, 0, i === 1 || i === 2, false] },
+          { key: 'death',  fn: (i) => [1.3, 0.5, 4, false, i >= 2] },
+        ];
+        states.forEach((st, r) => {
+          for (let c = 0; c < 4; c++) {
+            const bx = 16 + c * 52, by = 12 + r * 46;
+            const [sx, sy, yo, sp, dd] = st.fn(c);
+            drawSlime(bx, by, sx, sy, yo, sp, dd);
+            boxes.push({ id: nextBoxId++, state: st.key, x: bx, y: by, w: 46, h: 38, ox: 0, oy: 0 });
+          }
+        });
+        return { canvas: raw, name: 'slime_aksi_6state.png', boxes, bgRemove: true, bgColor: [15, 23, 42] };
+      }
+
+      // =====================================================================
+      // 3B. PURE JAVASCRIPT GIF89a BINARY ENCODER (ZERO DEPENDENCIES)
+      // =====================================================================
+      class GIF89aEncoder {
+        constructor(width, height, loopCount = 0) {
+          this.width = width;
+          this.height = height;
+          this.loopCount = loopCount; // 0 = loop forever, 1 = play once
+          this.frames = []; // { data: Uint8ClampedArray, delayCs: number }
+        }
+
+        addFrame(imageData, delayCs) {
+          this.frames.push({
+            data: new Uint8ClampedArray(imageData.data),
+            delayCs: Math.max(2, Math.round(delayCs))
+          });
+        }
+
+        /**
+         * Smart Pixel-Art Color Quantizer:
+         * - Exact palette if unique colors <= 255 (transparent) or 256 (opaque).
+         * - Fast 5-bit frequency quantization fallback if > 255 colors.
+         */
+        buildPalette(useTransparency) {
+          const unique = new Map();
+          for (const f of this.frames) {
+            const d = f.data;
+            for (let i = 0; i < d.length; i += 4) {
+              if (useTransparency && d[i + 3] < 128) continue;
+              const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+              unique.set(key, (unique.get(key) || 0) + 1);
+            }
+          }
+
+          const maxColors = useTransparency ? 255 : 256;
+          const palette = [];
+          if (useTransparency) palette.push([0, 0, 0]); // Index 0 = transparent
+
+          if (unique.size <= maxColors) {
+            for (const key of unique.keys()) {
+              palette.push([(key >> 16) & 255, (key >> 8) & 255, key & 255]);
+            }
+          } else {
+            // Fast 5-bit RGB bucketing sorted by frequency
+            const buckets = new Map();
+            for (const [key, count] of unique.entries()) {
+              const r = (key >> 16) & 255, g = (key >> 8) & 255, b = key & 255;
+              const bKey = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+              let entry = buckets.get(bKey);
+              if (!entry) { entry = { rSum: 0, gSum: 0, bSum: 0, count: 0 }; buckets.set(bKey, entry); }
+              entry.rSum += r * count; entry.gSum += g * count; entry.bSum += b * count; entry.count += count;
+            }
+            const sorted = Array.from(buckets.values()).sort((a, b) => b.count - a.count);
+            for (let i = 0; i < Math.min(maxColors, sorted.length); i++) {
+              const e = sorted[i];
+              palette.push([Math.round(e.rSum / e.count), Math.round(e.gSum / e.count), Math.round(e.bSum / e.count)]);
+            }
+          }
+
+          if (palette.length < 2) palette.push([0, 0, 0], [255, 255, 255]);
+          let bits = 2;
+          while ((1 << bits) < palette.length && bits < 8) bits++;
+          const tableSize = 1 << bits;
+          while (palette.length < tableSize) palette.push([0, 0, 0]);
+          return { palette, bits, tableSize };
+        }
+
+        mapFrameToIndices(data, palette, useTransparency, cache) {
+          const n = this.width * this.height;
+          const indices = new Uint8Array(n);
+          const startIdx = useTransparency ? 1 : 0;
+
+          for (let i = 0, p = 0; i < n; i++, p += 4) {
+            if (useTransparency && data[p + 3] < 128) {
+              indices[i] = 0;
+              continue;
+            }
+            const r = data[p], g = data[p + 1], b = data[p + 2];
+            const key = (r << 16) | (g << 8) | b;
+            let idx = cache.get(key);
+            if (idx === undefined) {
+              let best = startIdx, bestDist = Infinity;
+              for (let c = startIdx; c < palette.length; c++) {
+                const dr = r - palette[c][0], dg = g - palette[c][1], db = b - palette[c][2];
+                const dist = dr * dr + dg * dg + db * db;
+                if (dist < bestDist) { bestDist = dist; best = c; if (dist === 0) break; }
+              }
+              idx = best;
+              cache.set(key, idx);
+            }
+            indices[i] = idx;
+          }
+          return indices;
+        }
+
+        /**
+         * Standard GIF LZW Compression (minCodeSize 2..8, up to 12-bit, table reset at 4096)
+         */
+        lzwEncode(indices, minCodeSize) {
+          const clearCode = 1 << minCodeSize;
+          const eoiCode = clearCode + 1;
+          let codeSize = minCodeSize + 1;
+          let nextCode = eoiCode + 1;
+
+          const out = [minCodeSize];
+          const subBlock = [];
+          let bitBuf = 0, bitCount = 0;
+
+          const flushSubBlock = () => {
+            if (subBlock.length > 0) {
+              out.push(subBlock.length);
+              for (let i = 0; i < subBlock.length; i++) out.push(subBlock[i]);
+              subBlock.length = 0;
+            }
+          };
+
+          const writeCode = (code) => {
+            bitBuf |= (code << bitCount);
+            bitCount += codeSize;
+            while (bitCount >= 8) {
+              subBlock.push(bitBuf & 0xFF);
+              bitBuf >>= 8;
+              bitCount -= 8;
+              if (subBlock.length === 255) flushSubBlock();
+            }
+          };
+
+          let dict = new Map();
+          writeCode(clearCode);
+
+          let prefix = indices[0];
+          for (let i = 1; i < indices.length; i++) {
+            const k = indices[i];
+            const key = (prefix << 8) | k;
+            const found = dict.get(key);
+            if (found !== undefined) {
+              prefix = found;
+            } else {
+              writeCode(prefix);
+              if (nextCode < 4096) {
+                dict.set(key, nextCode++);
+                if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+              } else {
+                writeCode(clearCode);
+                dict.clear();
+                codeSize = minCodeSize + 1;
+                nextCode = eoiCode + 1;
+              }
+              prefix = k;
+            }
+          }
+
+          writeCode(prefix);
+          writeCode(eoiCode);
+          if (bitCount > 0) {
+            subBlock.push(bitBuf & 0xFF);
+          }
+          flushSubBlock();
+          out.push(0x00); // Block terminator
+          return out;
+        }
+
+        async encode(useTransparency, onProgress) {
+          const bytes = [];
+          const pushStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+          const pushU16 = (v) => { bytes.push(v & 0xFF, (v >> 8) & 0xFF); };
+
+          const { palette, bits } = this.buildPalette(useTransparency);
+          const colorCache = new Map();
+
+          // 1. Header
+          pushStr('GIF89a');
+
+          // 2. Logical Screen Descriptor
+          pushU16(this.width);
+          pushU16(this.height);
+          bytes.push(0x80 | ((bits - 1) << 4) | (bits - 1)); // Global Color Table flag + size
+          bytes.push(0x00); // Background color index
+          bytes.push(0x00); // Pixel aspect ratio
+
+          // 3. Global Color Table
+          for (let i = 0; i < palette.length; i++) {
+            bytes.push(palette[i][0], palette[i][1], palette[i][2]);
+          }
+
+          // 4. Netscape 2.0 Application Extension (for looping)
+          if (this.loopCount === 0) {
+            bytes.push(0x21, 0xFF, 0x0B);
+            pushStr('NETSCAPE2.0');
+            bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+          }
+
+          // 5. Encode each frame
+          const minCodeSize = Math.max(2, bits);
+          for (let i = 0; i < this.frames.length; i++) {
+            const f = this.frames[i];
+            // Graphics Control Extension (0x21 0xF9)
+            // Disposal 2 (Restore to Background) = 0x08; Transparent flag = 0x01
+            bytes.push(0x21, 0xF9, 0x04);
+            bytes.push(useTransparency ? 0x09 : 0x04);
+            pushU16(f.delayCs);
+            bytes.push(0x00); // Transparent color index 0
+            bytes.push(0x00); // Block terminator
+
+            // Image Descriptor (0x2C)
+            bytes.push(0x2C);
+            pushU16(0); pushU16(0);
+            pushU16(this.width); pushU16(this.height);
+            bytes.push(0x00); // No local color table
+
+            // LZW Image Data
+            const indices = this.mapFrameToIndices(f.data, palette, useTransparency, colorCache);
+            const lzw = this.lzwEncode(indices, minCodeSize);
+            for (let j = 0; j < lzw.length; j++) bytes.push(lzw[j]);
+
+            if (onProgress) {
+              onProgress((i + 1) / this.frames.length);
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+
+          // 6. GIF Trailer
+          bytes.push(0x3B);
+          return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
+        }
+      }
+
+      // =====================================================================
+      // 4. SMART BACKGROUND REMOVAL (ITERATIVE BFS FLOOD-FILL FROM EDGES)
+      // =====================================================================
+      function removeBgBFS(imgData, targetRGB, tolerance, despill) {
+        const w = imgData.width, h = imgData.height, d = imgData.data;
+        const [tr, tg, tb] = targetRGB;
+        const maxDistSq = (tolerance * 2.55) * (tolerance * 2.55) * 3;
+        const match = (p) => {
+          const dr = d[p] - tr, dg = d[p + 1] - tg, db = d[p + 2] - tb;
+          return (dr * dr + dg * dg + db * db) <= maxDistSq;
+        };
+
+        const total = w * h;
+        const visited = new Uint8Array(total);
+        const queue = new Int32Array(total);
+        let head = 0, tail = 0;
+
+        const enq = (x, y) => {
+          const idx = y * w + x;
+          if (visited[idx]) return;
+          const p = idx * 4;
+          if (d[p + 3] === 0 || match(p)) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        for (let x = 0; x < w; x++) { enq(x, 0); enq(x, h - 1); }
+        for (let y = 0; y < h; y++) { enq(0, y); enq(w - 1, y); }
+
+        while (head < tail) {
+          const idx = queue[head++];
+          d[idx * 4 + 3] = 0;
+          const x = idx % w, y = (idx - x) / w;
+          if (x > 0) enq(x - 1, y);
+          if (x + 1 < w) enq(x + 1, y);
+          if (y > 0) enq(x, y - 1);
+          if (y + 1 < h) enq(x, y + 1);
+        }
+
+        // Optional edge despill / erode
+        for (let pass = 0; pass < despill; pass++) {
+          const clearList = [];
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const p = (y * w + x) * 4;
+              if (d[p + 3] === 0) continue;
+              const adj =
+                (x > 0 && d[p - 4 + 3] === 0) ||
+                (x + 1 < w && d[p + 4 + 3] === 0) ||
+                (y > 0 && d[p - w * 4 + 3] === 0) ||
+                (y + 1 < h && d[p + w * 4 + 3] === 0);
+              if (adj) clearList.push(p);
+            }
+          }
+          for (let i = 0; i < clearList.length; i++) d[clearList[i] + 3] = 0;
+        }
+      }
+
+      function extractBoxCanvas(box) {
+        const bw = Math.max(1, Math.round(box.w));
+        const bh = Math.max(1, Math.round(box.h));
+        const c = document.createElement('canvas');
+        c.width = bw; c.height = bh;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(editor.rawImage, Math.round(box.x), Math.round(box.y), bw, bh, 0, 0, bw, bh);
+        if (editor.bgRemove) {
+          const id = ctx.getImageData(0, 0, bw, bh);
+          removeBgBFS(id, editor.bgColor, editor.bgTol, editor.bgDespill);
+          ctx.putImageData(id, 0, 0);
+        }
+        return c;
+      }
+
+      function getOutputFrameSize() {
+        if (editor.outSizeMode === 'custom') {
+          return { outW: Math.max(8, editor.outCustomW), outH: Math.max(8, editor.outCustomH) };
+        }
+        let maxW = 32, maxH = 32;
+        editor.boxes.forEach(b => { maxW = Math.max(maxW, Math.round(b.w)); maxH = Math.max(maxH, Math.round(b.h)); });
+        return { outW: maxW, outH: maxH };
+      }
+
+      function drawBoxAligned(ctx, box, destX, destY, outW, outH, alpha = 1) {
+        const fc = extractBoxCanvas(box);
+        const dx = Math.round((outW - fc.width) * editor.anchorX + (box.ox || 0));
+        const dy = Math.round((outH - fc.height) * editor.anchorY + (box.oy || 0));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(fc, destX + dx, destY + dy);
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 5. PACK MANUAL BOXES -> APPLY TO STUDIO (TAB 1)
+      // =====================================================================
+      function applyManualBoxesToStudio(switchToStudio = true) {
+        if (!editor.rawImage) return;
+        const { outW, outH } = getOutputFrameSize();
+
+        // Group boxes by 6 states
+        const rowsData = STATE_KEYS.map(k => ({
+          key: k,
+          boxes: editor.boxes.filter(b => b.state === k)
+        }));
+        const maxCols = Math.max(1, ...rowsData.map(r => r.boxes.length));
+        const totalRows = STATE_KEYS.length;
+
+        const packed = document.createElement('canvas');
+        packed.width = maxCols * outW;
+        packed.height = totalRows * outH;
+        const pctx = packed.getContext('2d');
+        pctx.imageSmoothingEnabled = false;
+
+        const frames = [];
+        let fIdx = 0;
+        rowsData.forEach((rd, rIdx) => {
+          const stateIndices = [];
+          rd.boxes.forEach((b, cIdx) => {
+            drawBoxAligned(pctx, b, cIdx * outW, rIdx * outH, outW, outH, 1);
+            frames.push({ index: fIdx, row: rIdx, col: cIdx, x: cIdx * outW, y: rIdx * outH, w: outW, h: outH, state: rd.key });
+            stateIndices.push(fIdx);
+            fIdx++;
+          });
+          studio.stateMap[rd.key] = {
+            frames: stateIndices,
+            fps: STATE_INFO[rd.key].fps
+          };
+        });
+
+        studio.packedCanvas = packed;
+        studio.fileName = editor.rawName.replace(/\.[^.]+$/, '') + '_packed.png';
+        studio.frameW = outW; studio.frameH = outH;
+        studio.cols = maxCols; studio.rows = totalRows;
+        studio.frames = frames;
+        studio.isDead = false;
+        studio.jumpY = 0; studio.jumpVelY = 0; studio.isJumping = false;
+        $('deadBanner').classList.add('hidden');
+        $('telSize').textContent = `${outW}×${outH}`;
+
+        // Pick first non-empty state
+        const firstState = STATE_KEYS.find(k => studio.stateMap[k].frames.length > 0) || 'idle';
+        switchStudioState(firstState, true);
+        if (switchToStudio) {
+          switchTab('studio');
+          toast(`Berhasil merakit ${frames.length} frame (${outW}×${outH}) ke Studio!`, 'success');
+        }
+      }
+
+      // =====================================================================
+      // 6. TAB 1: STUDIO PRATINJAU & 6-STATE CONTROLLER
+      // =====================================================================
+      function switchStudioState(stKey, force = false) {
+        if (!STATE_INFO[stKey]) return;
+        if (!force && studio.activeState === stKey && !studio.isDead) return;
+        if (stKey !== 'death') {
+          studio.isDead = false;
+          $('deadBanner').classList.add('hidden');
+        }
+        studio.activeState = stKey;
+        const cfg = studio.stateMap[stKey];
+        studio.selectedFrames = cfg && cfg.frames.length ? [...cfg.frames] : (studio.frames.length ? [0] : []);
+        studio.fps = cfg ? cfg.fps : 8;
+        studio.step = 0;
+        studio.ppDir = 1;
+        studio.accum = 0;
+
+        if (stKey === 'jump' && studio.gameMode) {
+          studio.isJumping = true;
+          studio.jumpY = 0;
+          studio.jumpVelY = -360;
+          studio.playMode = 'once';
+        } else if (stKey === 'death') {
+          studio.isDead = true;
+          studio.isJumping = false; studio.jumpY = 0;
+          studio.playMode = 'once';
+          $('deadBanner').classList.remove('hidden');
+        } else if (stKey === 'attack') {
+          studio.playMode = studio.gameMode ? 'once' : 'loop';
+        } else {
+          studio.playMode = 'loop';
+        }
+
+        $('tlModeSelect').value = studio.playMode;
+        $('tlFpsSlider').value = studio.fps;
+        $('tlFpsInput').value = studio.fps;
+        $('telFps').textContent = `${studio.fps} FPS`;
+        setStudioPlaying(true);
+        updateStudioStateButtons();
+        renderStudioTimeline();
+        renderStudioInspector();
+        renderStudioPreview();
+      }
+
+      function setStudioPlaying(playing) {
+        studio.isPlaying = playing;
+        $('btnTlPlay').textContent = playing ? '⏸ Jeda' : '▶ Putar';
+      }
+
+      function updateStudioStateButtons() {
+        const info = STATE_INFO[studio.activeState] || STATE_INFO.idle;
+        const badge = $('telStateBadge');
+        if (badge) {
+          badge.textContent = info.short;
+          badge.style.color = info.color;
+          badge.style.background = `${info.color}28`;
+        }
+        document.querySelectorAll('.state-ctrl-btn').forEach(btn => {
+          const stKey = btn.dataset.state;
+          const isActive = stKey === studio.activeState;
+          const stInfo = STATE_INFO[stKey];
+          btn.classList.toggle('active', isActive);
+          btn.style.borderColor = isActive && stInfo ? stInfo.color : 'var(--border)';
+          btn.style.background = isActive && stInfo ? `${stInfo.color}22` : 'var(--bg-850)';
+          btn.style.color = isActive && stInfo ? stInfo.color : 'var(--text-main)';
+        });
+      }
+
+      function getEffectiveFlipH() {
+        const dirFlip = (studio.facingDir === 'left') !== studio.invertDir;
+        return dirFlip !== studio.flipH;
+      }
+
+      function syncDirectionUI() {
+        const dirEl = $('telDir');
+        if (dirEl) {
+          dirEl.textContent = studio.facingDir === 'left' ? '← Kiri' : 'Kanan →';
+          dirEl.style.color = studio.facingDir === 'left' ? '#facc15' : '#4ade80';
+        }
+        $('btnPrevFlipH').classList.toggle('active', studio.flipH);
+        $('chkInvertDir').checked = studio.invertDir;
+      }
+
+      function renderStudioPreview() {
+        const stage = $('previewStage');
+        const canvas = $('previewCanvas');
+        if (!stage || !canvas) return;
+        const cw = Math.max(240, stage.clientWidth - 24);
+        const ch = Math.max(180, stage.clientHeight - 24);
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+        }
+        const ctx = previewCtx;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const floorY = Math.floor(ch * 0.78);
+        if (studio.bgMode === 'arena') {
+          const grad = ctx.createLinearGradient(0, 0, 0, floorY);
+          grad.addColorStop(0, '#0b1120');
+          grad.addColorStop(1, '#172554');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, cw, floorY);
+
+          // Parallax background hills
+          ctx.fillStyle = '#1e293b';
+          const hillSpan = 160;
+          const hillOff = ((studio.arenaScrollX * 0.25) % hillSpan + hillSpan) % hillSpan;
+          for (let x = -hillSpan; x < cw + hillSpan; x += hillSpan) {
+            ctx.beginPath();
+            ctx.arc(x - hillOff + hillSpan / 2, floorY, 64, Math.PI, 0);
+            ctx.fill();
+          }
+
+          // Arena floor & scrolling grid tiles
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(0, floorY, cw, 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, floorY + 2, cw, ch - floorY);
+          const tileW = Math.max(20, studio.zoom * 6);
+          const offX = ((studio.arenaScrollX % tileW) + tileW) % tileW;
+          ctx.fillStyle = '#334155';
+          for (let x = -tileW; x < cw + tileW; x += tileW) {
+            ctx.fillRect(Math.floor(x - offX), floorY + 2, 2, ch - floorY);
+          }
+          ctx.fillStyle = '#273449';
+          ctx.fillRect(0, floorY + Math.floor((ch - floorY) * 0.45), cw, 2);
+        } else if (studio.bgMode === 'checker') {
+          const ts = 16;
+          for (let y = 0; y < ch; y += ts) {
+            for (let x = 0; x < cw; x += ts) {
+              ctx.fillStyle = (((x / ts) + (y / ts)) % 2 === 0) ? '#151923' : '#202636';
+              ctx.fillRect(x, y, ts, ts);
+            }
+          }
+        } else if (studio.bgMode === 'dark') {
+          ctx.fillStyle = '#0f121a';
+          ctx.fillRect(0, 0, cw, ch);
+        } else if (studio.bgMode === 'chroma') {
+          ctx.fillStyle = '#00b140';
+          ctx.fillRect(0, 0, cw, ch);
+        }
+
+        if (!studio.packedCanvas || !studio.selectedFrames.length) {
+          $('telFrame').textContent = '0/0';
+          return;
+        }
+
+        const safeStep = studio.step % studio.selectedFrames.length;
+        const fIdx = studio.selectedFrames[safeStep];
+        const frame = studio.frames[fIdx];
+        if (!frame) return;
+
+        const dw = frame.w * studio.zoom;
+        const dh = frame.h * studio.zoom;
+        const cx = cw / 2;
+        const baseCy = studio.bgMode === 'arena' ? (floorY - dh / 2 + 2) : (ch / 2);
+        const cy = baseCy + studio.jumpY;
+
+        // Ground shadow in arena mode
+        if (studio.bgMode === 'arena') {
+          const sScale = Math.max(0.35, 1 + studio.jumpY / 140);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(cx, floorY + 3, dw * 0.28 * sScale, Math.max(3, studio.zoom * 1.2) * sScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const drawSingleFrame = (fr, alpha) => {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.imageSmoothingEnabled = !studio.pixelated;
+          ctx.translate(cx, cy);
+          ctx.scale(getEffectiveFlipH() ? -1 : 1, studio.flipV ? -1 : 1);
+          ctx.drawImage(studio.packedCanvas, fr.x, fr.y, fr.w, fr.h, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        };
+
+        // Onion skin
+        if (studio.onion && studio.selectedFrames.length > 1) {
+          const prevStep = (safeStep - 1 + studio.selectedFrames.length) % studio.selectedFrames.length;
+          const prevFr = studio.frames[studio.selectedFrames[prevStep]];
+          if (prevFr) drawSingleFrame(prevFr, 0.28);
+        }
+
+        drawSingleFrame(frame, 1);
+
+        // Pivot / anchor crosshair
+        if (studio.showPivot) {
+          const pxPos = cx - dw / 2 + dw * editor.anchorX;
+          const pyPos = cy - dh / 2 + dh * editor.anchorY;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, pyPos); ctx.lineTo(cw, pyPos);
+          ctx.moveTo(pxPos, 0); ctx.lineTo(pxPos, ch);
+          ctx.stroke();
+          ctx.fillStyle = '#f87171';
+          ctx.beginPath();
+          ctx.arc(pxPos, pyPos, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        $('telFrame').textContent = `${safeStep + 1}/${studio.selectedFrames.length}`;
+      }
+
+      function renderStudioTimeline() {
+        const strip = $('timelineStrip');
+        strip.innerHTML = '';
+        if (!studio.packedCanvas || !studio.selectedFrames.length) return;
+
+        studio.selectedFrames.forEach((fi, idx) => {
+          const fr = studio.frames[fi];
+          if (!fr) return;
+          const card = document.createElement('div');
+          card.className = `timeline-card ${idx === studio.step ? 'active' : ''}`;
+          card.title = `Frame #${fi} (Langkah ${idx + 1})`;
+
+          const thumb = document.createElement('canvas');
+          thumb.width = 36;
+          thumb.height = 36;
+          thumb.className = 'pixelated';
+          const tctx = thumb.getContext('2d');
+          tctx.imageSmoothingEnabled = false;
+          const scale = Math.min(34 / fr.w, 34 / fr.h);
+          const rw = fr.w * scale, rh = fr.h * scale;
+          tctx.drawImage(studio.packedCanvas, fr.x, fr.y, fr.w, fr.h, (36 - rw) / 2, (36 - rh) / 2, rw, rh);
+
+          const lbl = document.createElement('span');
+          lbl.className = 'mono';
+          lbl.style.fontSize = '9px';
+          lbl.style.color = idx === studio.step ? 'var(--accent)' : 'var(--text-muted)';
+          lbl.textContent = `#${idx + 1}`;
+
+          card.appendChild(thumb);
+          card.appendChild(lbl);
+          card.addEventListener('click', () => {
+            studio.step = idx;
+            setStudioPlaying(false);
+            updateTimelineActiveCard();
+            renderStudioPreview();
+            renderStudioInspector();
+          });
+          strip.appendChild(card);
+        });
+      }
+
+      function updateTimelineActiveCard() {
+        const cards = $('timelineStrip').children;
+        for (let i = 0; i < cards.length; i++) {
+          const isAct = i === studio.step;
+          cards[i].classList.toggle('active', isAct);
+          const lbl = cards[i].querySelector('span');
+          if (lbl) lbl.style.color = isAct ? 'var(--accent)' : 'var(--text-muted)';
+        }
+      }
+
+      function renderStudioInspector() {
+        const canvas = $('sheetInspectorCanvas');
+        if (!studio.packedCanvas) return;
+        const z = studio.sheetZoom;
+        const w = Math.max(1, Math.round(studio.packedCanvas.width * z));
+        const h = Math.max(1, Math.round(studio.packedCanvas.height * z));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = sheetInspCtx;
+        ctx.clearRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(studio.packedCanvas, 0, 0, w, h);
+
+        const selSet = new Set(studio.selectedFrames);
+        const curFrameIdx = studio.selectedFrames[studio.step];
+
+        studio.frames.forEach(f => {
+          const rx = f.x * z, ry = f.y * z, rw = f.w * z, rh = f.h * z;
+          const stCol = (STATE_INFO[f.state] || STATE_INFO.idle).color;
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+
+          // State color marker dot
+          ctx.fillStyle = stCol;
+          ctx.fillRect(rx + 2, ry + 2, 6, 3);
+
+          if (selSet.has(f.index)) {
+            ctx.fillStyle = `${stCol}24`;
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeStyle = f.index === curFrameIdx ? '#ffffff' : stCol;
+            ctx.lineWidth = f.index === curFrameIdx ? 2 : 1.5;
+            ctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
+          }
+        });
+      }
+
+      function advanceStudioFrame() {
+        const len = studio.selectedFrames.length;
+        if (len <= 1) return;
+
+        if (studio.playMode === 'loop') {
+          studio.step = (studio.step + 1) % len;
+        } else if (studio.playMode === 'reverse') {
+          studio.step = (studio.step - 1 + len) % len;
+        } else if (studio.playMode === 'pingpong') {
+          studio.step += studio.ppDir;
+          if (studio.step >= len - 1) { studio.step = len - 1; studio.ppDir = -1; }
+          else if (studio.step <= 0) { studio.step = 0; studio.ppDir = 1; }
+        } else if (studio.playMode === 'once') {
+          if (studio.step < len - 1) {
+            studio.step++;
+          } else if (studio.gameMode) {
+            if (studio.activeState === 'attack') {
+              if (studio.held.left || studio.held.right) {
+                switchStudioState(studio.held.shift ? 'run' : 'walk', true);
+              } else {
+                switchStudioState('idle', true);
+              }
+              return;
+            } else if (studio.activeState === 'death') {
+              setStudioPlaying(false);
+            }
+          } else {
+            setStudioPlaying(false);
+          }
+        }
+        updateTimelineActiveCard();
+        renderStudioInspector();
+      }
+
+      // =====================================================================
+      // 7. TAB 2: EDITOR KOTAK FRAME MANUAL & PERAPI SPRITE
+      // =====================================================================
+      function switchTab(tab) {
+        app.activeTab = tab;
+        $('tabBtnStudio').classList.toggle('active', tab === 'studio');
+        $('tabBtnEditor').classList.toggle('active', tab === 'editor');
+        $('viewStudio').classList.toggle('hidden', tab !== 'studio');
+        $('viewEditor').classList.toggle('hidden', tab !== 'editor');
+        if (tab === 'editor') {
+          requestAnimationFrame(() => {
+            resizeEditorCanvas();
+            renderEditorCanvas();
+          });
+        } else {
+          renderStudioPreview();
+          renderStudioInspector();
+        }
+      }
+
+      function setEditorTool(tool) {
+        if (tool !== 'eyedropper') editor.prevTool = tool;
+        editor.tool = tool;
+        $('toolSelect').classList.toggle('active', tool === 'select');
+        $('toolDraw').classList.toggle('active', tool === 'draw');
+        $('toolStamp').classList.toggle('active', tool === 'stamp');
+        $('toolPan').classList.toggle('active', tool === 'pan');
+        $('btnEyedropper').classList.toggle('active', tool === 'eyedropper');
+
+        const curMap = {
+          select: 'default',
+          draw: 'crosshair',
+          stamp: 'copy',
+          pan: 'grab',
+          eyedropper: 'crosshair'
+        };
+        $('edMainCanvas').style.cursor = curMap[tool] || 'default';
+        renderEditorCanvas();
+      }
+
+      function resizeEditorCanvas() {
+        const cont = $('edCanvasContainer');
+        const c = $('edMainCanvas');
+        if (!cont || !c) return;
+        const w = Math.max(100, cont.clientWidth);
+        const h = Math.max(100, cont.clientHeight);
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
+        renderEditorCanvas();
+      }
+
+      function fitEditorView() {
+        const c = $('edMainCanvas');
+        if (!editor.rawImage || !c) return;
+        const cw = Math.max(100, c.width || $('edCanvasContainer').clientWidth || 640);
+        const ch = Math.max(100, c.height || $('edCanvasContainer').clientHeight || 420);
+        const z = Math.min((cw - 48) / editor.rawImage.width, (ch - 48) / editor.rawImage.height);
+        editor.zoom = Math.max(0.25, Math.min(8, z));
+        editor.panX = Math.round((cw - editor.rawImage.width * editor.zoom) / 2);
+        editor.panY = Math.round((ch - editor.rawImage.height * editor.zoom) / 2);
+        $('edZoomLabel').textContent = `${Math.round(editor.zoom * 100)}%`;
+        renderEditorCanvas();
+      }
+
+      function screenToImg(sx, sy) {
+        return {
+          x: (sx - editor.panX) / editor.zoom,
+          y: (sy - editor.panY) / editor.zoom
+        };
+      }
+
+      function imgToScreen(ix, iy) {
+        return {
+          x: ix * editor.zoom + editor.panX,
+          y: iy * editor.zoom + editor.panY
+        };
+      }
+
+      function getSelectedBox() {
+        return editor.boxes.find(b => b.id === editor.selectedBoxId) || null;
+      }
+
+      function getBoxHandles(b) {
+        const x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+        const xm = b.x + b.w / 2, ym = b.y + b.h / 2;
+        return [
+          { name: 'nw', x: x1, y: y1 }, { name: 'n', x: xm, y: y1 }, { name: 'ne', x: x2, y: y1 },
+          { name: 'e',  x: x2, y: ym }, { name: 'se', x: x2, y: y2 }, { name: 's', x: xm, y: y2 },
+          { name: 'sw', x: x1, y: y2 }, { name: 'w',  x: x1, y: ym }
+        ];
+      }
+
+      function hitTestHandle(sx, sy, box) {
+        if (!box) return null;
+        for (const h of getBoxHandles(box)) {
+          const pt = imgToScreen(h.x, h.y);
+          if (Math.abs(sx - pt.x) <= 7 && Math.abs(sy - pt.y) <= 7) return h.name;
+        }
+        return null;
+      }
+
+      function hitTestBox(ix, iy) {
+        const visible = editor.focusActiveOnly
+          ? editor.boxes.filter(b => b.state === editor.activeState)
+          : editor.boxes;
+        // Prioritize active state boxes first, top-most (last) first
+        const ordered = [
+          ...visible.filter(b => b.state !== editor.activeState),
+          ...visible.filter(b => b.state === editor.activeState)
+        ];
+        for (let i = ordered.length - 1; i >= 0; i--) {
+          const b = ordered[i];
+          if (ix >= b.x && ix <= b.x + b.w && iy >= b.y && iy <= b.y + b.h) return b;
+        }
+        return null;
+      }
+
+      function renderEditorCanvas() {
+        const c = $('edMainCanvas');
+        if (!c || !c.width || !c.height) return;
+        const ctx = edCtx;
+        ctx.clearRect(0, 0, c.width, c.height);
+
+        if (!editor.rawImage) return;
+        const iw = editor.rawImage.width;
+        const ih = editor.rawImage.height;
+        const sx0 = editor.panX, sy0 = editor.panY;
+        const sw = iw * editor.zoom, sh = ih * editor.zoom;
+
+        // Subtle checkerboard behind raw image
+        ctx.save();
+        ctx.fillStyle = '#181e2c';
+        ctx.fillRect(sx0, sy0, sw, sh);
+        ctx.strokeStyle = '#3b4763';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx0 - 0.5, sy0 - 0.5, sw + 1, sh + 1);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(editor.rawImage, sx0, sy0, sw, sh);
+        ctx.restore();
+
+        // Count index per state for badges
+        const stateOrderMap = new Map();
+        const stateCounters = {};
+        editor.boxes.forEach(b => {
+          stateCounters[b.state] = (stateCounters[b.state] || 0) + 1;
+          stateOrderMap.set(b.id, stateCounters[b.state]);
+        });
+
+        // Draw boxes
+        editor.boxes.forEach(b => {
+          const isActState = b.state === editor.activeState;
+          if (editor.focusActiveOnly && !isActState) return;
+          const isSel = b.id === editor.selectedBoxId;
+          const col = (STATE_INFO[b.state] || STATE_INFO.idle).color;
+
+          const p = imgToScreen(b.x, b.y);
+          const bw = b.w * editor.zoom;
+          const bh = b.h * editor.zoom;
+
+          ctx.save();
+          ctx.globalAlpha = isActState || isSel ? 1 : 0.35;
+          ctx.fillStyle = isSel ? `${col}2e` : `${col}14`;
+          ctx.fillRect(p.x, p.y, bw, bh);
+
+          ctx.strokeStyle = isSel ? '#ffffff' : col;
+          ctx.lineWidth = isSel ? 2 : 1.25;
+          ctx.strokeRect(p.x + 0.5, p.y + 0.5, bw - 1, bh - 1);
+
+          // Order badge
+          const ord = stateOrderMap.get(b.id);
+          ctx.fillStyle = col;
+          ctx.fillRect(p.x, p.y, 18, 13);
+          ctx.fillStyle = '#090b10';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText(`#${ord}`, p.x + 2, p.y + 10);
+
+          // Pivot dot inside selected box
+          if (isSel) {
+            const pvX = p.x + (b.w * editor.anchorX + (b.ox || 0)) * editor.zoom;
+            const pvY = p.y + (b.h * editor.anchorY + (b.oy || 0)) * editor.zoom;
+            ctx.strokeStyle = '#f87171';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pvX - 5, pvY); ctx.lineTo(pvX + 5, pvY);
+            ctx.moveTo(pvX, pvY - 5); ctx.lineTo(pvX, pvY + 5);
+            ctx.stroke();
+
+            // 8 resize handles
+            getBoxHandles(b).forEach(h => {
+              const hp = imgToScreen(h.x, h.y);
+              ctx.fillStyle = '#ffffff';
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 1.5;
+              ctx.fillRect(hp.x - 4, hp.y - 4, 8, 8);
+              ctx.strokeRect(hp.x - 4, hp.y - 4, 8, 8);
+            });
+          }
+          ctx.restore();
+        });
+
+        // Live Draw Preview
+        if (editor.dragMode === 'draw' && editor.drawPreviewRect) {
+          const r = editor.drawPreviewRect;
+          const p = imgToScreen(r.x, r.y);
+          const rw = r.w * editor.zoom, rh = r.h * editor.zoom;
+          const col = (STATE_INFO[editor.activeState] || STATE_INFO.idle).color;
+          ctx.save();
+          ctx.setLineDash([5, 3]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.fillStyle = `${col}26`;
+          ctx.fillRect(p.x, p.y, rw, rh);
+          ctx.strokeRect(p.x, p.y, rw, rh);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#090b10';
+          ctx.fillRect(p.x, p.y - 16, 62, 15);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(`${Math.round(r.w)}×${Math.round(r.h)}`, p.x + 4, p.y - 5);
+          ctx.restore();
+        }
+
+        // Stamp Ghost Cursor Preview
+        if (editor.tool === 'stamp' && editor.mouseInside && !editor.spaceDown) {
+          const rx = Math.round(editor.mouseImgX - editor.stampW / 2);
+          const ry = Math.round(editor.mouseImgY - editor.stampH / 2);
+          const p = imgToScreen(rx, ry);
+          const col = (STATE_INFO[editor.activeState] || STATE_INFO.idle).color;
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.5;
+          ctx.fillStyle = `${col}1f`;
+          ctx.fillRect(p.x, p.y, editor.stampW * editor.zoom, editor.stampH * editor.zoom);
+          ctx.strokeRect(p.x, p.y, editor.stampW * editor.zoom, editor.stampH * editor.zoom);
+          ctx.restore();
+        }
+      }
+
+      function renderEditorStateButtons() {
+        const grid = $('edStateGrid');
+        grid.innerHTML = '';
+        STATE_KEYS.forEach(k => {
+          const info = STATE_INFO[k];
+          const count = editor.boxes.filter(b => b.state === k).length;
+          const btn = document.createElement('button');
+          const isAct = editor.activeState === k;
+          btn.className = `ed-state-btn ${isAct ? 'active' : ''}`;
+          if (isAct) {
+            btn.style.borderColor = info.color;
+            btn.style.background = `${info.color}22`;
+            btn.style.color = info.color;
+          }
+          btn.innerHTML = `<span>${info.label}</span><span class="ed-state-count">${count}</span>`;
+          btn.addEventListener('click', () => {
+            editor.activeState = k;
+            editor.miniStep = 0;
+            const firstInState = editor.boxes.find(b => b.state === k);
+            editor.selectedBoxId = firstInState ? firstInState.id : null;
+            refreshEditorUI();
+          });
+          grid.appendChild(btn);
+        });
+        $('edTotalBoxesBadge').textContent = `${editor.boxes.length} kotak`;
+        const info = STATE_INFO[editor.activeState];
+        $('edActiveStateListTitle').textContent = `Daftar Frame (${info.short})`;
+        $('edMiniStateBadge').textContent = info.short;
+        $('edMiniStateBadge').style.color = info.color;
+      }
+
+      function renderEditorFrameList() {
+        const wrap = $('edFrameList');
+        wrap.innerHTML = '';
+        const list = editor.boxes.filter(b => b.state === editor.activeState);
+        if (!list.length) {
+          wrap.innerHTML = `<div style="padding:16px 8px;text-align:center;color:var(--text-dim);font-size:11px;">Belum ada kotak di state ini.<br/>Gunakan alat <b>Gambar Kotak (B)</b> atau <b>Stempel Cepat (S)</b> di kanvas.</div>`;
+          return;
+        }
+
+        list.forEach((b, idx) => {
+          const item = document.createElement('div');
+          item.className = `ed-frame-item ${b.id === editor.selectedBoxId ? 'selected' : ''}`;
+
+          const thumb = document.createElement('canvas');
+          thumb.width = 36; thumb.height = 36;
+          thumb.className = 'ed-frame-thumb bg-checker-dark pixelated';
+          if (editor.rawImage) {
+            const fc = extractBoxCanvas(b);
+            const tctx = thumb.getContext('2d');
+            tctx.imageSmoothingEnabled = false;
+            const sc = Math.min(34 / fc.width, 34 / fc.height);
+            const rw = fc.width * sc, rh = fc.height * sc;
+            tctx.drawImage(fc, (36 - rw) / 2, (36 - rh) / 2, rw, rh);
+          }
+
+          const info = document.createElement('div');
+          info.className = 'ed-frame-info';
+          info.innerHTML = `
+            <div class="ed-frame-title"><span>Frame #${idx + 1}</span></div>
+            <div class="ed-frame-coords">${Math.round(b.x)},${Math.round(b.y)} • ${Math.round(b.w)}×${Math.round(b.h)}</div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'ed-frame-actions';
+          actions.innerHTML = `
+            <div class="ed-frame-actions-row">
+              <button class="btn-xs" data-act="up" title="Geser Naik">▲</button>
+              <button class="btn-xs" data-act="down" title="Geser Turun">▼</button>
+            </div>
+            <div class="ed-frame-actions-row">
+              <button class="btn-xs" data-act="dup" title="Duplikat">⧉</button>
+              <button class="btn-xs btn-danger" data-act="del" title="Hapus">✕</button>
+            </div>
+          `;
+
+          item.addEventListener('click', (e) => {
+            const actBtn = e.target.closest('button[data-act]');
+            if (actBtn) {
+              e.stopPropagation();
+              const act = actBtn.dataset.act;
+              if (act === 'up') reorderBoxInState(b.id, -1);
+              else if (act === 'down') reorderBoxInState(b.id, 1);
+              else if (act === 'dup') duplicateBox(b.id);
+              else if (act === 'del') deleteBox(b.id);
+              return;
+            }
+            editor.selectedBoxId = b.id;
+            syncBoxPropInputs();
+            renderEditorFrameList();
+            renderEditorCanvas();
+          });
+
+          item.appendChild(thumb);
+          item.appendChild(info);
+          item.appendChild(actions);
+          wrap.appendChild(item);
+        });
+      }
+
+      function reorderBoxInState(boxId, delta) {
+        const list = editor.boxes.filter(b => b.state === editor.activeState);
+        const pos = list.findIndex(b => b.id === boxId);
+        const targetPos = pos + delta;
+        if (pos < 0 || targetPos < 0 || targetPos >= list.length) return;
+        const idxA = editor.boxes.indexOf(list[pos]);
+        const idxB = editor.boxes.indexOf(list[targetPos]);
+        [editor.boxes[idxA], editor.boxes[idxB]] = [editor.boxes[idxB], editor.boxes[idxA]];
+        refreshEditorUI();
+      }
+
+      function duplicateBox(boxId) {
+        const orig = editor.boxes.find(b => b.id === boxId);
+        if (!orig) return;
+        const copy = {
+          ...orig,
+          id: nextBoxId++,
+          x: Math.min((editor.rawImage ? editor.rawImage.width - orig.w : orig.x + 12), orig.x + Math.min(orig.w, 16)),
+        };
+        const idx = editor.boxes.indexOf(orig);
+        editor.boxes.splice(idx + 1, 0, copy);
+        editor.selectedBoxId = copy.id;
+        refreshEditorUI();
+      }
+
+      function deleteBox(boxId) {
+        const idx = editor.boxes.findIndex(b => b.id === boxId);
+        if (idx < 0) return;
+        editor.boxes.splice(idx, 1);
+        if (editor.selectedBoxId === boxId) {
+          const next = editor.boxes.find(b => b.state === editor.activeState);
+          editor.selectedBoxId = next ? next.id : null;
+        }
+        refreshEditorUI();
+      }
+
+      function nudgeBox(dx, dy) {
+        const b = getSelectedBox();
+        if (!b) return;
+        b.x = Math.round(b.x + dx);
+        b.y = Math.round(b.y + dy);
+        syncBoxPropInputs();
+        renderEditorCanvas();
+        renderEditorMiniPreview();
+      }
+
+      function syncBoxPropInputs() {
+        const b = getSelectedBox();
+        const fields = ['propX', 'propY', 'propW', 'propH', 'propOx', 'propOy'];
+        if (!b) {
+          $('edSelBoxId').textContent = 'Tidak ada';
+          fields.forEach(id => { $(id).value = ''; $(id).disabled = true; });
+          return;
+        }
+        $('edSelBoxId').textContent = `ID #${b.id}`;
+        fields.forEach(id => { $(id).disabled = false; });
+        $('propX').value = Math.round(b.x);
+        $('propY').value = Math.round(b.y);
+        $('propW').value = Math.round(b.w);
+        $('propH').value = Math.round(b.h);
+        $('propOx').value = Math.round(b.ox || 0);
+        $('propOy').value = Math.round(b.oy || 0);
+      }
+
+      function autoFitSelectedBox() {
+        const b = getSelectedBox();
+        if (!b || !editor.rawImage) return;
+        const fc = extractBoxCanvas(b);
+        const ctx = fc.getContext('2d');
+        const id = ctx.getImageData(0, 0, fc.width, fc.height);
+        const d = id.data;
+        let minX = fc.width, minY = fc.height, maxX = -1, maxY = -1;
+        for (let y = 0; y < fc.height; y++) {
+          for (let x = 0; x < fc.width; x++) {
+            if (d[(y * fc.width + x) * 4 + 3] > 10) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) {
+          toast('Kotak tidak memiliki piksel terlihat untuk Auto-Fit.', 'warn');
+          return;
+        }
+        b.x = Math.round(b.x + minX);
+        b.y = Math.round(b.y + minY);
+        b.w = Math.max(2, maxX - minX + 1);
+        b.h = Math.max(2, maxY - minY + 1);
+        refreshEditorUI();
+        toast(`Kotak diketatkan ke ${b.w}×${b.h} px`, 'success');
+      }
+
+      function renderEditorMiniPreview() {
+        const c = $('edMiniCanvas');
+        if (!c || !editor.rawImage) return;
+        const ctx = edMiniCtx;
+        ctx.clearRect(0, 0, c.width, c.height);
+
+        const list = editor.boxes.filter(b => b.state === editor.activeState);
+        if (!list.length) return;
+        const { outW, outH } = getOutputFrameSize();
+        const scale = Math.min(86 / outW, 86 / outH);
+        const dw = outW * scale, dh = outH * scale;
+        const dx = Math.round((c.width - dw) / 2);
+        const dy = Math.round((c.height - dh) / 2);
+
+        const drawMiniBox = (box, alpha) => {
+          const tmp = document.createElement('canvas');
+          tmp.width = outW; tmp.height = outH;
+          drawBoxAligned(tmp.getContext('2d'), box, 0, 0, outW, outH, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(tmp, dx, dy, dw, dh);
+          ctx.restore();
+        };
+
+        const idx = editor.miniStep % list.length;
+        if (editor.miniOnion && list.length > 1) {
+          drawMiniBox(list[(idx - 1 + list.length) % list.length], 0.28);
+        }
+        drawMiniBox(list[idx], 1);
+
+        // Red ground / pivot line
+        const py = dy + dh * editor.anchorY;
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.8)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, py); ctx.lineTo(c.width, py);
+        ctx.stroke();
+      }
+
+      function refreshEditorUI() {
+        renderEditorStateButtons();
+        renderEditorFrameList();
+        syncBoxPropInputs();
+        renderEditorCanvas();
+        renderEditorMiniPreview();
+      }
+
+      // =====================================================================
+      // 8. SAMPLE LOADING, FILE UPLOAD & HELPERS
+      // =====================================================================
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function rgbToHex([r, g, b]) {
+        return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      function hexToRgb(hex) {
+        const h = hex.replace('#', '');
+        return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+      }
+
+      function loadSample(sampleKey, openEditor = false) {
+        let data;
+        if (sampleKey === 'knight') data = createKnightVariableSample();
+        else if (sampleKey === 'slime') data = createSlimeSample();
+        else data = createCalicoRawSample();
+
+        editor.rawImage = data.canvas;
+        editor.rawName = data.name;
+        editor.boxes = data.boxes;
+        editor.activeState = 'idle';
+        editor.selectedBoxId = editor.boxes[0] ? editor.boxes[0].id : null;
+        editor.bgRemove = data.bgRemove;
+        editor.bgColor = [...data.bgColor];
+        $('chkBgRemove').checked = editor.bgRemove;
+        const hex = rgbToHex(editor.bgColor);
+        $('bgColorPicker').value = hex;
+        $('bgColorHex').textContent = hex;
+
+        $('ggAreaW').value = Math.max(32, data.canvas.width - 120);
+        $('ggAreaH').value = Math.max(32, data.canvas.height - 88);
+
+        applyManualBoxesToStudio(false);
+        refreshEditorUI();
+        if (openEditor) {
+          switchTab('editor');
+          fitEditorView();
+        }
+        toast(`Sampel "${data.name}" dimuat!`, 'success');
+      }
+
+      function loadUploadedImage(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            c.getContext('2d').drawImage(img, 0, 0);
+            editor.rawImage = c;
+            editor.rawName = file.name;
+            editor.boxes = [];
+            editor.selectedBoxId = null;
+            editor.activeState = 'idle';
+
+            // Sample top-left pixel as default BG color
+            const px0 = c.getContext('2d').getImageData(0, 0, 1, 1).data;
+            editor.bgColor = [px0[0], px0[1], px0[2]];
+            editor.bgRemove = px0[3] > 200;
+            $('chkBgRemove').checked = editor.bgRemove;
+            const hex = rgbToHex(editor.bgColor);
+            $('bgColorPicker').value = hex;
+            $('bgColorHex').textContent = hex;
+
+            $('ggMarginX').value = 0;
+            $('ggMarginY').value = 0;
+            $('ggAreaW').value = img.width;
+            $('ggAreaH').value = img.height;
+            $('ggGapY').value = 0;
+
+            switchTab('editor');
+            fitEditorView();
+            refreshEditorUI();
+            toast(`Gambar "${file.name}" (${img.width}×${img.height}) siap dipotong manual!`, 'success');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // =====================================================================
+      // 9. MAIN ANIMATION LOOP (PHYSICS, ARENA SCROLL, TIMELINE & MINI PREVIEW)
+      // =====================================================================
+      function mainLoop(ts) {
+        if (!app.lastTime) app.lastTime = ts;
+        const dt = Math.min(0.1, (ts - app.lastTime) / 1000);
+        app.lastTime = ts;
+
+        if (app.activeTab === 'studio') {
+          let needsRedraw = false;
+
+          // Jump physics
+          if (studio.isJumping) {
+            studio.jumpVelY += 1100 * dt;
+            studio.jumpY += studio.jumpVelY * dt;
+            needsRedraw = true;
+            if (studio.jumpY >= 0) {
+              studio.jumpY = 0;
+              studio.jumpVelY = 0;
+              studio.isJumping = false;
+              if (studio.gameMode && !studio.isDead) {
+                if (studio.held.left || studio.held.right) {
+                  switchStudioState(studio.held.shift ? 'run' : 'walk', true);
+                } else {
+                  switchStudioState('idle', true);
+                }
+              }
+            }
+          }
+
+          // Arena scrolling when walking/running or moving in air
+          const isMoving = !studio.isDead && (
+            studio.activeState === 'walk' ||
+            studio.activeState === 'run' ||
+            (studio.isJumping && (studio.held.left || studio.held.right))
+          );
+          if (isMoving && studio.bgMode === 'arena') {
+            const speed = (studio.activeState === 'run' || studio.held.shift) ? 185 : 95;
+            const dirSign = studio.facingDir === 'left' ? -1 : 1;
+            studio.arenaScrollX += speed * dirSign * dt;
+            needsRedraw = true;
+          }
+
+          // Sprite frame advancement
+          if (studio.isPlaying && studio.selectedFrames.length > 1) {
+            studio.accum += dt;
+            const interval = 1 / Math.max(1, studio.fps);
+            if (studio.accum >= interval) {
+              studio.accum %= interval;
+              advanceStudioFrame();
+              needsRedraw = true;
+            }
+          }
+
+          if (needsRedraw) renderStudioPreview();
+        } else if (app.activeTab === 'editor') {
+          if (editor.miniPlaying) {
+            const list = editor.boxes.filter(b => b.state === editor.activeState);
+            if (list.length > 1) {
+              editor.miniAccum += dt;
+              const interval = 1 / Math.max(1, editor.miniFps);
+              if (editor.miniAccum >= interval) {
+                editor.miniAccum %= interval;
+                editor.miniStep = (editor.miniStep + 1) % list.length;
+                renderEditorMiniPreview();
+              }
+            }
+          }
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // =====================================================================
+      // 10. EVENT LISTENERS (HEADER, TAB 1 STUDIO, TAB 2 MANUAL EDITOR)
+      // =====================================================================
+
+      // Header & Tabs
+      $('tabBtnStudio').addEventListener('click', () => switchTab('studio'));
+      $('tabBtnEditor').addEventListener('click', () => { switchTab('editor'); fitEditorView(); });
+      $('btnGotoManualEditor').addEventListener('click', () => { switchTab('editor'); fitEditorView(); });
+      $('btnHeaderUpload').addEventListener('click', () => $('globalImageInput').click());
+      $('globalImageInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) loadUploadedImage(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      $('btnSamplesMenu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        $('samplesDropdown').classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => $('samplesDropdown').classList.add('hidden'));
+      document.querySelectorAll('#samplesDropdown .dropdown-item').forEach(btn => {
+        btn.addEventListener('click', () => loadSample(btn.dataset.sample, false));
+      });
+      $('btnLoadRawSample').addEventListener('click', () => loadSample('cat', true));
+
+      // Tab 1: Preview Controls
+      const setPrevZoom = (z) => {
+        studio.zoom = Math.max(1, Math.min(16, z));
+        $('prevZoomSlider').value = studio.zoom;
+        $('prevZoomLabel').textContent = `${studio.zoom}x`;
+        renderStudioPreview();
+      };
+      $('prevZoomSlider').addEventListener('input', (e) => setPrevZoom(parseInt(e.target.value, 10)));
+      $('btnPrevZoomOut').addEventListener('click', () => setPrevZoom(studio.zoom - 1));
+      $('btnPrevZoomIn').addEventListener('click', () => setPrevZoom(studio.zoom + 1));
+
+      $('btnPrevPixel').addEventListener('click', (e) => {
+        studio.pixelated = !studio.pixelated;
+        e.currentTarget.classList.toggle('active', studio.pixelated);
+        renderStudioPreview();
+      });
+      $('btnPrevOnion').addEventListener('click', (e) => {
+        studio.onion = !studio.onion;
+        e.currentTarget.classList.toggle('active', studio.onion);
+        renderStudioPreview();
+      });
+      $('btnPrevFlipH').addEventListener('click', () => {
+        studio.flipH = !studio.flipH;
+        syncDirectionUI();
+        renderStudioPreview();
+      });
+      $('btnPrevFlipV').addEventListener('click', (e) => {
+        studio.flipV = !studio.flipV;
+        e.currentTarget.classList.toggle('active', studio.flipV);
+        renderStudioPreview();
+      });
+      $('btnPrevPivot').addEventListener('click', (e) => {
+        studio.showPivot = !studio.showPivot;
+        e.currentTarget.classList.toggle('active', studio.showPivot);
+        renderStudioPreview();
+      });
+      $('prevBgSelect').addEventListener('change', (e) => {
+        studio.bgMode = e.target.value;
+        renderStudioPreview();
+      });
+
+      // Tab 1: 6-State Controller & Direction Testing
+      $('chkGameMode').addEventListener('change', (e) => { studio.gameMode = e.target.checked; });
+      $('chkInvertDir').addEventListener('change', (e) => {
+        studio.invertDir = e.target.checked;
+        syncDirectionUI();
+        renderStudioPreview();
+        toast(studio.invertDir ? 'Mode Terbalik aktif (sprite asli hadap kiri)' : 'Mode Normal (sprite asli hadap kanan)');
+      });
+      $('btnRevive').addEventListener('click', () => switchStudioState('idle', true));
+
+      document.querySelectorAll('.state-ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchStudioState(btn.dataset.state, true));
+      });
+
+      function bindHoldMoveButton(btnId, dir) {
+        const btn = $(btnId);
+        const start = (e) => {
+          e.preventDefault();
+          if (studio.isDead) return;
+          studio.held[dir] = true;
+          studio.facingDir = dir;
+          syncDirectionUI();
+          if (!studio.isJumping && studio.activeState !== 'attack') {
+            switchStudioState(studio.held.shift ? 'run' : 'walk');
+          }
+          renderStudioPreview();
+        };
+        const stop = () => {
+          studio.held[dir] = false;
+          if (studio.gameMode && (studio.activeState === 'walk' || studio.activeState === 'run') && !studio.held.left && !studio.held.right) {
+            switchStudioState('idle', true);
+          }
+        };
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('touchstart', start, { passive: false });
+        ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => btn.addEventListener(ev, stop));
+      }
+      bindHoldMoveButton('btnTestMoveLeft', 'left');
+      bindHoldMoveButton('btnTestMoveRight', 'right');
+
+      // Tab 1: Sheet Inspector & Timeline Controls
+      $('btnSheetZoomOut').addEventListener('click', () => {
+        studio.sheetZoom = Math.max(0.25, +(studio.sheetZoom - 0.25).toFixed(2));
+        $('sheetZoomLabel').textContent = `${Math.round(studio.sheetZoom * 100)}%`;
+        renderStudioInspector();
+      });
+      $('btnSheetZoomIn').addEventListener('click', () => {
+        studio.sheetZoom = Math.min(4, +(studio.sheetZoom + 0.25).toFixed(2));
+        $('sheetZoomLabel').textContent = `${Math.round(studio.sheetZoom * 100)}%`;
+        renderStudioInspector();
+      });
+
+      $('sheetInspectorCanvas').addEventListener('click', (e) => {
+        if (!studio.packedCanvas || !studio.frames.length) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / studio.sheetZoom;
+        const y = (e.clientY - rect.top) / studio.sheetZoom;
+        const hit = studio.frames.find(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+        if (!hit) return;
+
+        if (e.shiftKey) {
+          const a = Math.min(studio.lastClickedInsp, hit.index);
+          const b = Math.max(studio.lastClickedInsp, hit.index);
+          studio.selectedFrames = [];
+          for (let i = a; i <= b; i++) studio.selectedFrames.push(i);
+        } else if (e.ctrlKey || e.metaKey) {
+          const pos = studio.selectedFrames.indexOf(hit.index);
+          if (pos >= 0 && studio.selectedFrames.length > 1) studio.selectedFrames.splice(pos, 1);
+          else if (pos < 0) studio.selectedFrames.push(hit.index);
+        } else {
+          studio.selectedFrames = [hit.index];
+        }
+        studio.lastClickedInsp = hit.index;
+        studio.step = 0;
+        renderStudioTimeline();
+        renderStudioInspector();
+        renderStudioPreview();
+      });
+
+      $('btnAssignSelection').addEventListener('click', () => {
+        const st = $('assignStateSelect').value;
+        if (!studio.selectedFrames.length) return;
+        studio.stateMap[st] = { frames: [...studio.selectedFrames], fps: studio.fps };
+        toast(`Seleksi (${studio.selectedFrames.length} frame) ditetapkan ke ${STATE_INFO[st].label}`, 'success');
+      });
+
+      $('btnTlPlay').addEventListener('click', () => setStudioPlaying(!studio.isPlaying));
+      $('btnTlPrev').addEventListener('click', () => {
+        if (!studio.selectedFrames.length) return;
+        setStudioPlaying(false);
+        studio.step = (studio.step - 1 + studio.selectedFrames.length) % studio.selectedFrames.length;
+        updateTimelineActiveCard(); renderStudioPreview(); renderStudioInspector();
+      });
+      $('btnTlNext').addEventListener('click', () => {
+        if (!studio.selectedFrames.length) return;
+        setStudioPlaying(false);
+        studio.step = (studio.step + 1) % studio.selectedFrames.length;
+        updateTimelineActiveCard(); renderStudioPreview(); renderStudioInspector();
+      });
+      const setStudioFps = (val) => {
+        const fps = Math.max(1, Math.min(60, parseInt(val, 10) || 8));
+        studio.fps = fps;
+        if (studio.stateMap[studio.activeState]) studio.stateMap[studio.activeState].fps = fps;
+        $('tlFpsSlider').value = fps;
+        $('tlFpsInput').value = fps;
+        $('telFps').textContent = `${fps} FPS`;
+      };
+      $('tlFpsSlider').addEventListener('input', (e) => setStudioFps(e.target.value));
+      $('tlFpsInput').addEventListener('change', (e) => setStudioFps(e.target.value));
+      $('tlModeSelect').addEventListener('change', (e) => { studio.playMode = e.target.value; });
+
+      // Tab 2: Manual Box Editor Toolbar & Controls
+      $('toolSelect').addEventListener('click', () => setEditorTool('select'));
+      $('toolDraw').addEventListener('click', () => setEditorTool('draw'));
+      $('toolStamp').addEventListener('click', () => setEditorTool('stamp'));
+      $('toolPan').addEventListener('click', () => setEditorTool('pan'));
+      $('btnToggleGridGen').addEventListener('click', () => $('gridGenBar').classList.toggle('hidden'));
+      $('btnApplyToStudio').addEventListener('click', () => applyManualBoxesToStudio(true));
+
+      const setEdZoom = (z) => {
+        const c = $('edMainCanvas');
+        const cx = c.width / 2, cy = c.height / 2;
+        const imgC = screenToImg(cx, cy);
+        editor.zoom = Math.max(0.25, Math.min(12, z));
+        editor.panX = cx - imgC.x * editor.zoom;
+        editor.panY = cy - imgC.y * editor.zoom;
+        $('edZoomLabel').textContent = `${Math.round(editor.zoom * 100)}%`;
+        renderEditorCanvas();
+      };
+      $('btnEdZoomOut').addEventListener('click', () => setEdZoom(editor.zoom / 1.25));
+      $('btnEdZoomIn').addEventListener('click', () => setEdZoom(editor.zoom * 1.25));
+      $('btnEdZoomFit').addEventListener('click', fitEditorView);
+      $('btnEdZoom100').addEventListener('click', () => setEdZoom(1));
+
+      $('btnRunGridGen').addEventListener('click', () => {
+        if (!editor.rawImage) return;
+        const cols = Math.max(1, parseInt($('ggCols').value, 10) || 1);
+        const rows = Math.max(1, parseInt($('ggRows').value, 10) || 1);
+        const mx = parseInt($('ggMarginX').value, 10) || 0;
+        const my = parseInt($('ggMarginY').value, 10) || 0;
+        const aw = Math.max(10, parseInt($('ggAreaW').value, 10) || editor.rawImage.width);
+        const ah = Math.max(10, parseInt($('ggAreaH').value, 10) || editor.rawImage.height);
+        const gapY = Math.max(0, parseInt($('ggGapY').value, 10) || 0);
+
+        const cellW = aw / cols;
+        const cellH = (ah - gapY * (rows - 1)) / rows;
+        const newBoxes = [];
+        for (let r = 0; r < rows; r++) {
+          const stKey = STATE_KEYS[r % STATE_KEYS.length];
+          for (let c = 0; c < cols; c++) {
+            newBoxes.push({
+              id: nextBoxId++,
+              state: stKey,
+              x: Math.round(mx + c * cellW),
+              y: Math.round(my + r * (cellH + gapY)),
+              w: Math.max(4, Math.round(cellW)),
+              h: Math.max(4, Math.round(cellH)),
+              ox: 0, oy: 0
+            });
+          }
+        }
+        editor.boxes = newBoxes;
+        editor.selectedBoxId = newBoxes[0] ? newBoxes[0].id : null;
+        refreshEditorUI();
+        toast(`Berhasil membuat ${newBoxes.length} kotak dari Grid!`, 'success');
+      });
+
+      $('chkFocusActiveState').addEventListener('change', (e) => {
+        editor.focusActiveOnly = e.target.checked;
+        renderEditorCanvas();
+      });
+      $('btnClearStateBoxes').addEventListener('click', () => {
+        editor.boxes = editor.boxes.filter(b => b.state !== editor.activeState);
+        editor.selectedBoxId = null;
+        refreshEditorUI();
+      });
+      $('btnClearAllBoxes').addEventListener('click', () => {
+        editor.boxes = [];
+        editor.selectedBoxId = null;
+        refreshEditorUI();
+      });
+
+      // Editor Canvas Mouse Interactions
+      const edCanvas = $('edMainCanvas');
+      edCanvas.addEventListener('mousedown', (e) => {
+        if (!editor.rawImage) return;
+        const rect = edCanvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const imgPt = screenToImg(sx, sy);
+
+        if (editor.tool === 'pan' || editor.spaceDown || e.button === 1) {
+          editor.dragMode = 'pan';
+          editor.dragStartScreenX = sx - editor.panX;
+          editor.dragStartScreenY = sy - editor.panY;
+          edCanvas.style.cursor = 'grabbing';
+          return;
+        }
+
+        if (editor.tool === 'eyedropper') {
+          const pxX = Math.max(0, Math.min(editor.rawImage.width - 1, Math.floor(imgPt.x)));
+          const pxY = Math.max(0, Math.min(editor.rawImage.height - 1, Math.floor(imgPt.y)));
+          const d = editor.rawImage.getContext('2d').getImageData(pxX, pxY, 1, 1).data;
+          editor.bgColor = [d[0], d[1], d[2]];
+          const hex = rgbToHex(editor.bgColor);
+          $('bgColorPicker').value = hex;
+          $('bgColorHex').textContent = hex;
+          setEditorTool(editor.prevTool);
+          refreshEditorUI();
+          toast(`Warna latar dipilih: ${hex}`, 'success');
+          return;
+        }
+
+        if (editor.tool === 'stamp') {
+          const box = {
+            id: nextBoxId++,
+            state: editor.activeState,
+            x: Math.round(imgPt.x - editor.stampW / 2),
+            y: Math.round(imgPt.y - editor.stampH / 2),
+            w: editor.stampW,
+            h: editor.stampH,
+            ox: 0, oy: 0
+          };
+          editor.boxes.push(box);
+          editor.selectedBoxId = box.id;
+          refreshEditorUI();
+          return;
+        }
+
+        if (editor.tool === 'draw') {
+          editor.dragMode = 'draw';
+          editor.dragStartImgX = Math.round(imgPt.x);
+          editor.dragStartImgY = Math.round(imgPt.y);
+          editor.drawPreviewRect = { x: editor.dragStartImgX, y: editor.dragStartImgY, w: 1, h: 1 };
+          return;
+        }
+
+        // Select / Move / Resize
+        const selBox = getSelectedBox();
+        const handle = hitTestHandle(sx, sy, selBox);
+        if (handle) {
+          editor.dragMode = 'resize';
+          editor.resizeHandle = handle;
+          editor.dragStartImgX = imgPt.x;
+          editor.dragStartImgY = imgPt.y;
+          editor.dragOrigBox = { ...selBox };
+          return;
+        }
+
+        const hit = hitTestBox(imgPt.x, imgPt.y);
+        if (hit) {
+          editor.selectedBoxId = hit.id;
+          if (hit.state !== editor.activeState) editor.activeState = hit.state;
+          editor.dragMode = 'move';
+          editor.dragStartImgX = imgPt.x;
+          editor.dragStartImgY = imgPt.y;
+          editor.dragOrigBox = { ...hit };
+          refreshEditorUI();
+        } else {
+          editor.selectedBoxId = null;
+          syncBoxPropInputs();
+          renderEditorFrameList();
+          renderEditorCanvas();
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (app.activeTab !== 'editor') return;
+        const rect = edCanvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const imgPt = screenToImg(sx, sy);
+        editor.mouseImgX = imgPt.x;
+        editor.mouseImgY = imgPt.y;
+
+        if (!editor.dragMode) {
+          if (editor.tool === 'stamp' && editor.mouseInside) renderEditorCanvas();
+          return;
+        }
+
+        if (editor.dragMode === 'pan') {
+          editor.panX = sx - editor.dragStartScreenX;
+          editor.panY = sy - editor.dragStartScreenY;
+          renderEditorCanvas();
+        } else if (editor.dragMode === 'draw') {
+          const x1 = editor.dragStartImgX, y1 = editor.dragStartImgY;
+          const x2 = Math.round(imgPt.x), y2 = Math.round(imgPt.y);
+          editor.drawPreviewRect = {
+            x: Math.min(x1, x2), y: Math.min(y1, y2),
+            w: Math.max(2, Math.abs(x2 - x1)), h: Math.max(2, Math.abs(y2 - y1))
+          };
+          renderEditorCanvas();
+        } else if (editor.dragMode === 'move') {
+          const b = getSelectedBox();
+          if (b && editor.dragOrigBox) {
+            b.x = Math.round(editor.dragOrigBox.x + (imgPt.x - editor.dragStartImgX));
+            b.y = Math.round(editor.dragOrigBox.y + (imgPt.y - editor.dragStartImgY));
+            syncBoxPropInputs();
+            renderEditorCanvas();
+          }
+        } else if (editor.dragMode === 'resize') {
+          const b = getSelectedBox();
+          const o = editor.dragOrigBox;
+          if (b && o) {
+            const dx = Math.round(imgPt.x - editor.dragStartImgX);
+            const dy = Math.round(imgPt.y - editor.dragStartImgY);
+            const h = editor.resizeHandle;
+            let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+            if (h.includes('e')) nw = Math.max(4, o.w + dx);
+            if (h.includes('s')) nh = Math.max(4, o.h + dy);
+            if (h.includes('w')) { nw = Math.max(4, o.w - dx); nx = o.x + (o.w - nw); }
+            if (h.includes('n')) { nh = Math.max(4, o.h - dy); ny = o.y + (o.h - nh); }
+            b.x = nx; b.y = ny; b.w = nw; b.h = nh;
+            syncBoxPropInputs();
+            renderEditorCanvas();
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!editor.dragMode) return;
+        const mode = editor.dragMode;
+        editor.dragMode = null;
+        if (mode === 'draw' && editor.drawPreviewRect) {
+          const r = editor.drawPreviewRect;
+          editor.drawPreviewRect = null;
+          if (r.w >= 4 && r.h >= 4) {
+            const box = { id: nextBoxId++, state: editor.activeState, x: r.x, y: r.y, w: r.w, h: r.h, ox: 0, oy: 0 };
+            editor.boxes.push(box);
+            editor.selectedBoxId = box.id;
+            refreshEditorUI();
+          } else {
+            renderEditorCanvas();
+          }
+        } else if (mode === 'move' || mode === 'resize') {
+          renderEditorFrameList();
+          renderEditorMiniPreview();
+        } else if (mode === 'pan') {
+          setEditorTool(editor.tool);
+        }
+      });
+
+      edCanvas.addEventListener('mouseenter', () => { editor.mouseInside = true; });
+      edCanvas.addEventListener('mouseleave', () => { editor.mouseInside = false; renderEditorCanvas(); });
+      edCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = edCanvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const imgBefore = screenToImg(sx, sy);
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        editor.zoom = Math.max(0.25, Math.min(12, editor.zoom * factor));
+        editor.panX = sx - imgBefore.x * editor.zoom;
+        editor.panY = sy - imgBefore.y * editor.zoom;
+        $('edZoomLabel').textContent = `${Math.round(editor.zoom * 100)}%`;
+        renderEditorCanvas();
+      }, { passive: false });
+
+      // Editor Right Panel: Mini Preview, Properties, BG Removal, Pivot, JSON
+      $('btnMiniPlay').addEventListener('click', (e) => {
+        editor.miniPlaying = !editor.miniPlaying;
+        e.currentTarget.textContent = editor.miniPlaying ? '⏸ Jeda' : '▶ Putar';
+        e.currentTarget.classList.toggle('active', editor.miniPlaying);
+      });
+      $('btnMiniOnion').addEventListener('click', (e) => {
+        editor.miniOnion = !editor.miniOnion;
+        e.currentTarget.classList.toggle('active', editor.miniOnion);
+        renderEditorMiniPreview();
+      });
+      $('edMiniFps').addEventListener('input', (e) => {
+        editor.miniFps = parseInt(e.target.value, 10) || 8;
+        $('edMiniFpsVal').textContent = `${editor.miniFps} FPS`;
+      });
+
+      [['propX', 'x'], ['propY', 'y'], ['propW', 'w'], ['propH', 'h'], ['propOx', 'ox'], ['propOy', 'oy']].forEach(([id, key]) => {
+        $(id).addEventListener('input', (e) => {
+          const b = getSelectedBox();
+          if (!b) return;
+          let v = parseInt(e.target.value, 10);
+          if (isNaN(v)) return;
+          if (key === 'w' || key === 'h') v = Math.max(2, v);
+          b[key] = v;
+          renderEditorCanvas();
+          renderEditorFrameList();
+          renderEditorMiniPreview();
+        });
+      });
+
+      $('btnNudgeL').addEventListener('click', () => nudgeBox(-1, 0));
+      $('btnNudgeR').addEventListener('click', () => nudgeBox(1, 0));
+      $('btnNudgeU').addEventListener('click', () => nudgeBox(0, -1));
+      $('btnNudgeD').addEventListener('click', () => nudgeBox(0, 1));
+      $('btnAutoFitBox').addEventListener('click', autoFitSelectedBox);
+      $('btnMatchStateSize').addEventListener('click', () => {
+        const b = getSelectedBox();
+        if (!b) return;
+        editor.boxes.filter(x => x.state === editor.activeState).forEach(x => { x.w = b.w; x.h = b.h; });
+        refreshEditorUI();
+        toast(`Semua kotak di ${STATE_INFO[editor.activeState].short} disamakan ke ${b.w}×${b.h}`, 'success');
+      });
+      $('btnSetStampSize').addEventListener('click', () => {
+        const b = getSelectedBox();
+        if (!b) return;
+        editor.stampW = Math.round(b.w);
+        editor.stampH = Math.round(b.h);
+        $('stampSizeLabel').textContent = `${editor.stampW}×${editor.stampH}`;
+        toast(`Ukuran stempel diatur ke ${editor.stampW}×${editor.stampH}`, 'success');
+      });
+
+      $('chkBgRemove').addEventListener('change', (e) => { editor.bgRemove = e.target.checked; renderEditorFrameList(); renderEditorMiniPreview(); });
+      $('bgColorPicker').addEventListener('input', (e) => {
+        editor.bgColor = hexToRgb(e.target.value);
+        $('bgColorHex').textContent = e.target.value.toUpperCase();
+        renderEditorFrameList(); renderEditorMiniPreview();
+      });
+      $('btnEyedropper').addEventListener('click', () => setEditorTool('eyedropper'));
+      $('bgTolSlider').addEventListener('input', (e) => {
+        editor.bgTol = parseInt(e.target.value, 10) || 0;
+        $('bgTolVal').textContent = editor.bgTol;
+        renderEditorFrameList(); renderEditorMiniPreview();
+      });
+      $('bgDespillSlider').addEventListener('input', (e) => {
+        editor.bgDespill = parseInt(e.target.value, 10) || 0;
+        $('bgDespillVal').textContent = `${editor.bgDespill} px`;
+        renderEditorFrameList(); renderEditorMiniPreview();
+      });
+
+      $('outSizeMode').addEventListener('change', (e) => {
+        editor.outSizeMode = e.target.value;
+        $('customOutInputs').classList.toggle('hidden', editor.outSizeMode !== 'custom');
+        renderEditorMiniPreview();
+      });
+      $('outCustomW').addEventListener('input', (e) => { editor.outCustomW = Math.max(8, parseInt(e.target.value, 10) || 64); renderEditorMiniPreview(); });
+      $('outCustomH').addEventListener('input', (e) => { editor.outCustomH = Math.max(8, parseInt(e.target.value, 10) || 64); renderEditorMiniPreview(); });
+
+      document.querySelectorAll('#anchorGrid .anchor-cell').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#anchorGrid .anchor-cell').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          editor.anchorX = parseFloat(btn.dataset.ax);
+          editor.anchorY = parseFloat(btn.dataset.ay);
+          $('anchorNameLabel').textContent = btn.dataset.name;
+          renderEditorCanvas();
+          renderEditorMiniPreview();
+        });
+      });
+
+      $('btnSaveLayoutJson').addEventListener('click', () => {
+        const data = {
+          version: 4,
+          rawName: editor.rawName,
+          bgRemove: editor.bgRemove, bgColor: editor.bgColor, bgTol: editor.bgTol, bgDespill: editor.bgDespill,
+          anchorX: editor.anchorX, anchorY: editor.anchorY,
+          outSizeMode: editor.outSizeMode, outCustomW: editor.outCustomW, outCustomH: editor.outCustomH,
+          boxes: editor.boxes
+        };
+        downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'layout_kotak_sprite.json');
+        toast('Layout kotak manual disimpan ke JSON!', 'success');
+      });
+      $('btnLoadLayoutJson').addEventListener('click', () => $('jsonLayoutInput').click());
+      $('jsonLayoutInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const d = JSON.parse(ev.target.result);
+            if (Array.isArray(d.boxes)) {
+              editor.boxes = d.boxes.map(b => ({ ...b, id: nextBoxId++ }));
+              if (typeof d.bgRemove === 'boolean') { editor.bgRemove = d.bgRemove; $('chkBgRemove').checked = d.bgRemove; }
+              if (Array.isArray(d.bgColor)) { editor.bgColor = d.bgColor; $('bgColorPicker').value = rgbToHex(d.bgColor); $('bgColorHex').textContent = rgbToHex(d.bgColor); }
+              if (typeof d.bgTol === 'number') { editor.bgTol = d.bgTol; $('bgTolSlider').value = d.bgTol; $('bgTolVal').textContent = d.bgTol; }
+              if (typeof d.anchorX === 'number') editor.anchorX = d.anchorX;
+              if (typeof d.anchorY === 'number') editor.anchorY = d.anchorY;
+              editor.selectedBoxId = editor.boxes[0] ? editor.boxes[0].id : null;
+              refreshEditorUI();
+              toast(`Berhasil memuat ${editor.boxes.length} kotak dari JSON!`, 'success');
+            }
+          } catch {
+            toast('File JSON tidak valid.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Global Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+        if (app.activeTab === 'editor') {
+          const step = e.shiftKey ? 10 : 1;
+          if (e.code === 'Space') { e.preventDefault(); editor.spaceDown = true; $('edMainCanvas').style.cursor = 'grab'; }
+          else if (e.key.toLowerCase() === 'v') setEditorTool('select');
+          else if (e.key.toLowerCase() === 'b') setEditorTool('draw');
+          else if (e.key.toLowerCase() === 's' && !e.ctrlKey) setEditorTool('stamp');
+          else if (e.key.toLowerCase() === 'h') setEditorTool('pan');
+          else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); if (editor.selectedBoxId) duplicateBox(editor.selectedBoxId); }
+          else if (e.key === 'Delete' || e.key === 'Backspace') { if (editor.selectedBoxId) deleteBox(editor.selectedBoxId); }
+          else if (e.code === 'ArrowLeft') { e.preventDefault(); nudgeBox(-step, 0); }
+          else if (e.code === 'ArrowRight') { e.preventDefault(); nudgeBox(step, 0); }
+          else if (e.code === 'ArrowUp') { e.preventDefault(); nudgeBox(0, -step); }
+          else if (e.code === 'ArrowDown') { e.preventDefault(); nudgeBox(0, step); }
+          return;
+        }
+
+        // Tab 1: Studio 6-State Controller Shortcuts
+        const k = e.key.toLowerCase();
+        if (e.key === 'Shift') {
+          studio.held.shift = true;
+          if (!studio.isDead && studio.activeState === 'walk' && (studio.held.left || studio.held.right)) {
+            switchStudioState('run', true);
+          }
+        } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+          switchStudioState(STATE_KEYS[parseInt(e.key, 10) - 1], true);
+        } else if (k === 'r') {
+          switchStudioState('idle', true);
+        } else if (k === 'k') {
+          switchStudioState('death', true);
+        } else if (studio.isDead) {
+          return;
+        } else if (k === 'a' || e.code === 'ArrowLeft') {
+          e.preventDefault();
+          studio.held.left = true;
+          studio.facingDir = 'left';
+          syncDirectionUI();
+          if (!studio.isJumping && studio.activeState !== 'attack') switchStudioState(studio.held.shift ? 'run' : 'walk');
+          else renderStudioPreview();
+        } else if (k === 'd' || e.code === 'ArrowRight') {
+          e.preventDefault();
+          studio.held.right = true;
+          studio.facingDir = 'right';
+          syncDirectionUI();
+          if (!studio.isJumping && studio.activeState !== 'attack') switchStudioState(studio.held.shift ? 'run' : 'walk');
+          else renderStudioPreview();
+        } else if (k === 'w' || e.code === 'ArrowUp') {
+          e.preventDefault();
+          if (!studio.isJumping) switchStudioState('jump', true);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          if (studio.gameMode) {
+            if (!studio.isJumping) switchStudioState('jump', true);
+          } else {
+            setStudioPlaying(!studio.isPlaying);
+          }
+        } else if (k === 'j' || e.code === 'Enter') {
+          e.preventDefault();
+          switchStudioState('attack', true);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') { editor.spaceDown = false; if (app.activeTab === 'editor') setEditorTool(editor.tool); }
+        if (e.key === 'Shift') {
+          studio.held.shift = false;
+          if (studio.gameMode && studio.activeState === 'run' && (studio.held.left || studio.held.right)) switchStudioState('walk', true);
+        }
+        if (e.key.toLowerCase() === 'a' || e.code === 'ArrowLeft') {
+          studio.held.left = false;
+          if (studio.held.right) { studio.facingDir = 'right'; syncDirectionUI(); renderStudioPreview(); }
+        }
+        if (e.key.toLowerCase() === 'd' || e.code === 'ArrowRight') {
+          studio.held.right = false;
+          if (studio.held.left) { studio.facingDir = 'left'; syncDirectionUI(); renderStudioPreview(); }
+        }
+        if (studio.gameMode && (studio.activeState === 'walk' || studio.activeState === 'run') && !studio.held.left && !studio.held.right) {
+          switchStudioState('idle', true);
+        }
+      });
+
+      // Modals & Exports
+      let currentGifBlob = null, currentGifUrl = null, currentGifFilename = 'animasi.gif';
+      function openGifModal(fromEditor = false) {
+        if (fromEditor) applyManualBoxesToStudio(false);
+        $('exportModal').classList.add('hidden');
+        $('gifFpsInput').value = studio.fps;
+        $('gifFlipH').checked = getEffectiveFlipH();
+        $('gifModal').classList.remove('hidden');
+      }
+
+      $('btnQuickGifHeader').addEventListener('click', () => openGifModal(app.activeTab === 'editor'));
+      $('expGifAnim').addEventListener('click', () => openGifModal(false));
+      $('btnEditorExportGif').addEventListener('click', () => openGifModal(true));
+      $('btnOpenExport').addEventListener('click', () => $('exportModal').classList.remove('hidden'));
+      $('btnCloseExport').addEventListener('click', () => $('exportModal').classList.add('hidden'));
+      $('btnOpenShortcuts').addEventListener('click', () => $('shortcutsModal').classList.remove('hidden'));
+      $('btnCloseShortcuts').addEventListener('click', () => $('shortcutsModal').classList.add('hidden'));
+      ['exportModal', 'gifModal', 'shortcutsModal'].forEach((id) => {
+        const el = $(id);
+        if (el) el.addEventListener('click', (e) => { if (e.target === el) el.classList.add('hidden'); });
+      });
+      $('btnCloseGifModal').addEventListener('click', () => $('gifModal').classList.add('hidden'));
+
+      $('gifBgSelect').addEventListener('change', (e) => {
+        $('gifSolidColorRow').classList.toggle('hidden', e.target.value !== 'solid');
+      });
+      $('gifSolidColor').addEventListener('input', (e) => {
+        $('gifSolidHex').textContent = e.target.value.toUpperCase();
+      });
+
+      function buildFrameSequenceForGif(sourceMode, playMode, overrideStateKey = null) {
+        let items = []; // { frame, stateKey }
+        if (overrideStateKey) {
+          const list = studio.stateMap[overrideStateKey]?.frames || [];
+          items = list.map(fi => ({ frame: studio.frames[fi], stateKey: overrideStateKey })).filter(x => x.frame);
+        } else if (sourceMode === 'active') {
+          const list = studio.stateMap[studio.activeState]?.frames || studio.selectedFrames;
+          items = list.map(fi => ({ frame: studio.frames[fi], stateKey: studio.activeState })).filter(x => x.frame);
+        } else if (sourceMode === 'selection') {
+          items = studio.selectedFrames.map(fi => ({ frame: studio.frames[fi], stateKey: studio.activeState })).filter(x => x.frame);
+        } else if (sourceMode === 'all_showcase') {
+          STATE_KEYS.forEach(k => {
+            const list = studio.stateMap[k]?.frames || [];
+            list.forEach(fi => { if (studio.frames[fi]) items.push({ frame: studio.frames[fi], stateKey: k }); });
+          });
+        }
+
+        if (playMode === 'reverse') items = [...items].reverse();
+        else if (playMode === 'pingpong' && items.length > 2) {
+          items = [...items, ...items.slice(1, -1).reverse()];
+        }
+        return items;
+      }
+
+      async function renderGifBlob(opts, onProgress) {
+        const items = buildFrameSequenceForGif(opts.sourceMode, opts.playMode, opts.overrideStateKey);
+        if (!items.length) throw new Error('Tidak ada frame untuk diekspor.');
+
+        const scale = opts.scale;
+        const isArena = opts.bgMode === 'arena';
+        const isTrans = opts.bgMode === 'transparent';
+        const fw = studio.frameW * scale;
+        const fh = studio.frameH * scale;
+        const cw = isArena ? Math.max(fw + 80, 220) : fw;
+        const ch = isArena ? Math.max(fh + 56, 160) : fh;
+        const floorY = Math.floor(ch * 0.80);
+
+        const off = document.createElement('canvas');
+        off.width = cw; off.height = ch;
+        const ctx = off.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = false;
+
+        const encoder = new GIF89aEncoder(cw, ch, opts.loopCount);
+        const delayCs = Math.max(2, Math.round(100 / opts.fps));
+        let scrollX = 0;
+
+        for (let i = 0; i < items.length; i++) {
+          const { frame, stateKey } = items[i];
+          ctx.clearRect(0, 0, cw, ch);
+
+          let jumpY = 0;
+          if (isArena) {
+            if (stateKey === 'walk' || stateKey === 'run') {
+              const spd = (stateKey === 'run' ? 14 : 7) * (opts.flipH ? -1 : 1);
+              scrollX += spd;
+            }
+            if (stateKey === 'jump') {
+              const t = i / Math.max(1, items.length - 1);
+              jumpY = -Math.sin(t * Math.PI) * Math.min(44, fh * 0.35);
+            }
+            // Draw Arena BG
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, cw, floorY);
+            ctx.fillStyle = '#334155'; ctx.fillRect(0, floorY, cw, 3);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, floorY + 3, cw, ch - floorY);
+            const tileW = Math.max(16, scale * 5);
+            const offX = ((scrollX % tileW) + tileW) % tileW;
+            ctx.fillStyle = '#334155';
+            for (let x = -tileW; x < cw + tileW; x += tileW) {
+              ctx.fillRect(Math.floor(x - offX), floorY + 3, 2, ch - floorY);
+            }
+            const sScale = Math.max(0.35, 1 + jumpY / 100);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(cw / 2, floorY + 3, fw * 0.28 * sScale, 3.5 * sScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (opts.bgMode === 'solid') {
+            ctx.fillStyle = opts.solidColor;
+            ctx.fillRect(0, 0, cw, ch);
+          }
+
+          // Draw Sprite Frame
+          const cx = cw / 2;
+          const cy = (isArena ? floorY - fh / 2 + 2 : ch / 2) + jumpY;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(cx, cy);
+          ctx.scale(opts.flipH ? -1 : 1, 1);
+          ctx.drawImage(studio.packedCanvas, frame.x, frame.y, frame.w, frame.h, -fw / 2, -fh / 2, fw, fh);
+          ctx.restore();
+
+          encoder.addFrame(ctx.getImageData(0, 0, cw, ch), delayCs);
+        }
+
+        const blob = await encoder.encode(isTrans, onProgress);
+        return { blob, width: cw, height: ch, frameCount: items.length };
+      }
+
+      $('btnGenerateGif').addEventListener('click', async () => {
+        const opts = {
+          sourceMode: $('gifSourceSelect').value,
+          scale: parseInt($('gifScaleSelect').value) || 4,
+          fps: Math.max(1, Math.min(50, parseInt($('gifFpsInput').value) || 8)),
+          bgMode: $('gifBgSelect').value,
+          solidColor: $('gifSolidColor').value,
+          playMode: $('gifPlayModeSelect').value,
+          loopCount: parseInt($('gifLoopSelect').value) || 0,
+          flipH: $('gifFlipH').checked,
+        };
+
+        $('gifProgressWrap').classList.remove('hidden');
+        $('gifProgressFill').style.width = '0%';
+        $('gifProgressPct').textContent = '0%';
+        $('btnGenerateGif').disabled = true;
+
+        try {
+          const res = await renderGifBlob(opts, (p) => {
+            const pct = Math.round(p * 100);
+            $('gifProgressFill').style.width = `${pct}%`;
+            $('gifProgressPct').textContent = `${pct}%`;
+          });
+          if (currentGifUrl) URL.revokeObjectURL(currentGifUrl);
+          currentGifBlob = res.blob;
+          currentGifUrl = URL.createObjectURL(res.blob);
+          currentGifFilename = `sprite_${opts.sourceMode === 'active' ? studio.activeState : opts.sourceMode}_${res.width}x${res.height}.gif`;
+
+          $('gifResultImg').src = currentGifUrl;
+          $('gifResultImg').classList.remove('hidden');
+          $('gifEmptyHint').classList.add('hidden');
+          $('gifMetaInfo').textContent = `Dimensi: ${res.width}×${res.height} px • Frame: ${res.frameCount} • Ukuran: ${(res.blob.size / 1024).toFixed(1)} KB`;
+          $('btnDownloadGif').disabled = false;
+          toast('GIF Animasi berhasil dibuat!', 'success');
+        } catch (err) {
+          toast(err.message || 'Gagal membuat GIF.', 'error');
+        } finally {
+          $('btnGenerateGif').disabled = false;
+        }
+      });
+
+      $('btnDownloadGif').addEventListener('click', () => {
+        if (!currentGifBlob) return;
+        downloadBlob(currentGifBlob, currentGifFilename);
+        toast(`Mengunduh ${currentGifFilename}`, 'success');
+      });
+
+      $('btnDownloadAllStatesGif').addEventListener('click', async () => {
+        const baseOpts = {
+          sourceMode: 'active',
+          scale: parseInt($('gifScaleSelect').value) || 4,
+          fps: Math.max(1, Math.min(50, parseInt($('gifFpsInput').value) || 8)),
+          bgMode: $('gifBgSelect').value,
+          solidColor: $('gifSolidColor').value,
+          playMode: $('gifPlayModeSelect').value,
+          loopCount: parseInt($('gifLoopSelect').value) || 0,
+          flipH: $('gifFlipH').checked,
+        };
+        let exported = 0;
+        for (const k of STATE_KEYS) {
+          if (!studio.stateMap[k]?.frames?.length) continue;
+          try {
+            const res = await renderGifBlob({ ...baseOpts, overrideStateKey: k, fps: studio.stateMap[k].fps || baseOpts.fps });
+            downloadBlob(res.blob, `sprite_${k}_${res.width}x${res.height}.gif`);
+            exported++;
+            await new Promise(r => setTimeout(r, 250));
+          } catch {}
+        }
+        toast(`Berhasil mengunduh ${exported} file GIF terpisah!`, 'success');
+      });
+
+      $('expFramePng').addEventListener('click', () => {
+        const f = studio.frames[studio.selectedFrames[studio.step]];
+        if (!f) return;
+        const c = document.createElement('canvas'); c.width = f.w; c.height = f.h;
+        c.getContext('2d').drawImage(studio.packedCanvas, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+        c.toBlob(b => downloadBlob(b, `frame_${f.index}.png`));
+        $('exportModal').classList.add('hidden');
+      });
+      $('expStripPng').addEventListener('click', () => {
+        const c = document.createElement('canvas'); c.width = studio.frameW * studio.selectedFrames.length; c.height = studio.frameH;
+        const ctx = c.getContext('2d');
+        studio.selectedFrames.forEach((fi, i) => { const f = studio.frames[fi]; if (f) ctx.drawImage(studio.packedCanvas, f.x, f.y, f.w, f.h, i * studio.frameW, 0, studio.frameW, studio.frameH); });
+        c.toBlob(b => downloadBlob(b, `strip_${studio.activeState}.png`));
+        $('exportModal').classList.add('hidden');
+      });
+      $('expPackedPng').addEventListener('click', () => {
+        studio.packedCanvas.toBlob(b => downloadBlob(b, studio.fileName));
+        $('exportModal').classList.add('hidden');
+      });
+      $('expMetaJson').addEventListener('click', () => {
+        const meta = {
+          studio: 'Sprite Preview Studio v3 Pro',
+          packedSheet: studio.fileName,
+          frameWidth: studio.frameW, frameHeight: studio.frameH,
+          anchor: { x: editor.anchorX, y: editor.anchorY },
+          states: studio.stateMap,
+          manualBoxes: editor.boxes
+        };
+        downloadBlob(new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' }), 'sprite_metadata_v3.json');
+        $('exportModal').classList.add('hidden');
+      });
+      $('expVideoWebm').addEventListener('click', () => {
+        $('exportModal').classList.add('hidden');
+        try {
+          const rec = new MediaRecorder($('previewCanvas').captureStream(30), { mimeType: 'video/webm' });
+          const chunks = [];
+          rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+          rec.onstop = () => { $('recBadge').classList.add('hidden'); downloadBlob(new Blob(chunks, { type: 'video/webm' }), `animasi_${studio.activeState}.webm`); };
+          $('recBadge').classList.remove('hidden'); rec.start();
+          setTimeout(() => rec.stop(), Math.max(1200, (studio.selectedFrames.length / studio.fps) * 1000));
+        } catch { toast('Browser tidak mendukung rekam WebM.', 'error'); }
+      });
+
+      window.addEventListener('resize', () => { if (app.activeTab === 'editor') resizeEditorCanvas(); });
+
+      // INIT APP
+      window.addEventListener('load', () => {
+        loadSample('cat');
+        syncDirectionUI();
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
